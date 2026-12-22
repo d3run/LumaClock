@@ -604,8 +604,9 @@ export function SwatchRow({
       <div className="swatch-row">
         {colors.map((color) => {
           const hex = hexOf(color);
-          const selected = hex === currentHex;
-          const removable = recentHexes.has(hex);
+        const selected = hex === currentHex;
+        // The color in use stays pinned in the row: its swatch can never be removed.
+        const removable = recentHexes.has(hex) && !selected;
           return (
             <button
               key={hex}

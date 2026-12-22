@@ -34,15 +34,15 @@ LumaClock 在桌面上放一只克制、无边框的 `HH:mm:ss` 时钟。它没�
 
 已构建好的版本发布在 [Releases](../../releases) 页面。Tauri 重写版是 LumaClock 的 **2.x** 版本线（`tauri-rewrite` 分支）；原 Swift/AppKit 版本保留在 `main` 上作为 **1.x** 版本线，两条线互不冲突：
 
-- **正式版本**——推送形如 `v2.0.0` 的 `v2.x` 标签会发布标题为 `LumaClock 2.0.0 (Tauri)` 的 GitHub Release；带预发布后缀的标签（如 `v2.0.0-beta.1`）会发布为 GitHub 预发布版本。
+- **正式版本**——推送形如 `v2.0.1` 的 `v2.x` 标签会发布标题为 `LumaClock 2.0.1 (Tauri)` 的 GitHub Release；带预发布后缀的标签（如 `v2.0.0-beta.1`）会发布为 GitHub 预发布版本。
 - **Nightly**——每次推送到 `tauri-rewrite` 都会刷新滚动的 `nightly-tauri` 预发布版本，资源以 `LumaClock-nightly-tauri-` 开头；`main` 则由 Swift workflow 维护自己的 `nightly` 预发布版本（资源以 `LumaClock-nightly-` 开头）。
 
 | 平台 | 下载文件 |
 | --- | --- |
-| macOS（Apple Silicon） | `LumaClock-2.0.0-macOS-arm64.zip` |
-| macOS（Intel） | `LumaClock-2.0.0-macOS-x86_64.zip` |
-| Windows（x64） | `LumaClock-2.0.0-Windows-x64-setup.exe` |
-| Linux（x64） | `LumaClock-2.0.0-Linux-x86_64.AppImage` · `LumaClock-2.0.0-Linux-x86_64.deb` |
+| macOS（Apple Silicon） | `LumaClock-2.0.1-macOS-arm64.zip` |
+| macOS（Intel） | `LumaClock-2.0.1-macOS-x86_64.zip` |
+| Windows（x64） | `LumaClock-2.0.1-Windows-x64-setup.exe` |
+| Linux（x64） | `LumaClock-2.0.1-Linux-x86_64.AppImage` · `LumaClock-2.0.1-Linux-x86_64.deb` |
 
 **macOS**——解压后把 `LumaClock.app` 拖进「应用程序」文件夹。应用为临时签名（未公证），首次打开请右键点击应用并选择「打开」，或在终端执行：
 
@@ -61,7 +61,7 @@ sudo apt install ./LumaClock-*.deb
 
 点击菜单栏 / 系统托盘中的 LumaClock 图标即可打开设置，时钟会出现在主屏幕右上角。
 
-发布包由 GitHub Actions 在 macOS 15（Apple Silicon）、macOS 15 Intel、Windows 与 Ubuntu 22.04 运行器上构建——见 [`.github/workflows/release.yml`](.github/workflows/release.yml)。每次构建都会先运行 Rust 核心单元测试与前端类型检查 / 构建再打包，每个 Release 都附带 `SHA256SUMS.txt` 校验文件。两个分支并存：`main` 保留原 Swift/AppKit 1.x 版本线（v1.0.0）及其自己的 `Build & Release` workflow 文件，`tauri-rewrite` 则包含 Tauri v2 重写版本（2.x，当前 2.0.0）与 `Build & Release (Tauri)` workflow。
+发布包由 GitHub Actions 在 macOS 15（Apple Silicon）、macOS 15 Intel、Windows 与 Ubuntu 22.04 运行器上构建——见 [`.github/workflows/release.yml`](.github/workflows/release.yml)。每次构建都会先运行 Rust 核心单元测试与前端类型检查 / 构建再打包，每个 Release 都附带 `SHA256SUMS.txt` 校验文件。两个分支并存：`main` 保留原 Swift/AppKit 1.x 版本线（当前 1.0.1）及其自己的 `Build & Release` workflow 文件，`tauri-rewrite` 则包含 Tauri v2 重写版本（2.x，当前 2.0.1）与 `Build & Release (Tauri)` workflow。
 
 ## 为什么选择 LumaClock？
 
@@ -73,7 +73,7 @@ sudo apt install ./LumaClock-*.deb
 
 **九个预置位置，跟随当前显示器。** 在「设置 → 通用 → 位置」中，九个预置位置以 3 × 3 的屏幕缩略图呈现——四角、四边中点与正中央，当前所在位置会高亮显示，点击即可移动。连接多台显示器时，时钟只会在它当前所在的那块屏幕上移动，旁边还会标出当前显示器名称；右键快捷菜单的「移动到位置」提供同样的九个位置。自由拖动随时生效。位置跨启动保留，显示器被拔掉后会被重新钳制回可用区域。
 
-**六款精选风格，无限自定义。** 从晨雾、极简、暖阳、霓虹、纸感、墨黑开始，再调节文字颜色（22 个常用色板）、背景样式（透明、毛玻璃或纯色）、底色（18 个常用色板）、着色强度、不透明度、圆角、投影与辉光。自定义取色器可选任意颜色，点击十六进制色值还能打开 RGB / 十六进制编辑器，精确输入 0–255 的红绿蓝数值。自定义颜色会追加到预置色板之后（每行最多保留最近 20 个），下次一点即用；右击已保存的色块即可移除。任何手动外观调整都会把当前风格标记为「自定义」；时间与行为设置则不会清除当前预设。
+**六款精选风格，无限自定义。** 从晨雾、极简、暖阳、霓虹、纸感、墨黑开始，再调节文字颜色（22 个常用色板）、背景样式（透明、毛玻璃或纯色）、底色（18 个常用色板）、着色强度、不透明度、圆角、投影与辉光。自定义取色器可选任意颜色，点击十六进制色值还能打开 RGB / 十六进制编辑器，精确输入 0–255 的红绿蓝数值。自定义颜色会追加到预置色板之后（每行最多保留最近 20 个），下次一点即用；右击已保存的色块即可移除，当前正在使用的颜色色块会固定在原处不可移除。任何手动外观调整都会把当前风格标记为「自定义」；时间与行为设置则不会清除当前预设。
 
 **把喜欢的搭配保存成自己的样式。** 把时钟拖到顺手的位置、调好颜色、字体、字号、背景与辉光之后，在外观 →「我的样式」点击「将当前保存为样式」并起个名字即可。LumaClock 会完整记录当前外观——文字颜色、底色、背景样式与着色强度、字体（包括选定的系统字体）、字重、字号、字距、圆角、投影、辉光，以及时钟在屏幕上的位置。保存的样式会以预览卡片的形式出现在精选预设下方：试过其他预设后，点击卡片即可一键切回；右击卡片可以用当前外观更新、重命名或删除；右键快捷菜单的「外观预设」子菜单里也能直接切换。最多保留 12 个样式（超出时丢弃最早的），并且「恢复默认设置」不会删除它们。
 
@@ -223,7 +223,7 @@ LumaClock --export-icon /tmp/lumaclock-icon.png
 
 - **自定义外观：** 修改任意外观控件会清除当前预设与当前选中的样式，并显示「自定义」标记；选择系统字体同样视为自定义外观，重新点击任意精选字体卡片即可切回该预设的字体。修改时间、语言、不透明度或锁定状态会保留当前预设或当前样式。
 - **我的样式：** 点击「将当前保存为样式」会记录当前外观以及时钟当前在屏幕上的位置，并把新样式标记为当前样式。应用样式会一次性还原全部外观与位置，并取消精选预设的选中状态；选择精选预设则会取消当前样式的选中状态。最多保留 12 个样式（保存第 13 个时丢弃最早的一个），列表按保存顺序从旧到新排列，各卡片的右击菜单可以用当前外观与位置更新该样式、重命名或删除；删除当前样式不会改变时钟此刻的外观。「恢复默认设置」会保留已保存的样式（仅清除选中状态）。保存样式或切换到已保存的样式时（无论是点击卡片还是从快捷菜单选择），预览的深色 / 浅色切换器还会回到当前系统外观，并重新跟随系统外观变化——已保存的样式不会强制指定背景；精选预设仍会选择适合自身风格的背景（如墨黑 → 浅色）。
-- **自定义颜色：** 用自定义取色器选色，或点击色值打开 RGB / 十六进制编辑器精确输入数值后，颜色会追加到同一行的预置色板之后（文字颜色与底色各自独立记录）。预置色板不会被移除；重复选择已保存的颜色会把它移到末尾；每行只保留最近使用的 20 个自定义颜色。右击任意已保存的自定义色块并选择「移除颜色」即可删除，当前时钟颜色保持不变。
+- **自定义颜色：** 用自定义取色器选色，或点击色值打开 RGB / 十六进制编辑器精确输入数值后，颜色会追加到同一行的预置色板之后（文字颜色与底色各自独立记录）。预置色板不会被移除；重复选择已保存的颜色会把它移到末尾；每行只保留最近使用的 20 个自定义颜色。右击任意已保存的自定义色块并选择「移除颜色」即可删除；当前正在使用的颜色色块不可移除，移除其他色块也不会改变时钟当前颜色。
 - **最近使用的字体：** 通过「系统字体」选过的字体会记在弹层下方的「最近使用」区域（保留最新、重复选择会移到末尾、最多 20 个）。点击标签即可切回，右击并选择「从最近使用中移除」即可删除，移除不会改变当前正在使用的字体。
 - **恢复默认设置：** 恢复晨雾预设以及所有时间与行为默认值，但会保留你选择的语言、已保存的自定义颜色、已保存的样式、最近使用的系统字体与时钟当前位置。
 - **登录时自动启动：** 使用系统自带的登录项机制（macOS 为 LaunchAgent，Windows 为注册表 Run 项，Linux 为 XDG autostart 条目）。在 macOS 上开启前建议先把 LumaClock 移入 `/Applications`，登录项会更稳定。
@@ -314,7 +314,7 @@ cargo test --manifest-path crates/lumaclock-core/Cargo.toml   # 18 项核心单�
 
 # 自动化模式（使用独立临时数据目录，不会触碰真实设置）
 BIN=src-tauri/target/release/bundle/macos/LumaClock.app/Contents/MacOS/LumaClock
-$BIN --diagnostics                                   # 72 项无界面 PASS/FAIL 检查
+$BIN --diagnostics                                   # 73 项无界面 PASS/FAIL 检查
 $BIN --render /tmp/lumaclock-render                  # 21 张 PNG 快照（macOS）
 $BIN --profile 10 --settings --profile-close-settings
 $BIN --export-icon /tmp/lumaclock-icon.png
@@ -328,21 +328,21 @@ $BIN --export-icon /tmp/lumaclock-icon.png
 | `make test` | Rust 核心单元测试 + 前端类型检查 / 构建 |
 | `make clean` | 删除 `dist-ui/` 与 `src-tauri/target/` |
 
-**测试覆盖：** 18 项 Rust 单元测试覆盖时间格式化（24/12 小时制、正午与午夜、中英文日期）、边缘缩放几何（锚点、等比缩放、边界钳制、全部 8 个方向的单调性）、预置位置几何（全部九个锚点、精确居中、边距、超大时钟钳制、副屏坐标原点、网格坐标、本地化名称）、偏好设置（默认值、往返序列化、旧版数据兼容、归一化、字重解析、预设隔离、重置语义）、预置色板的完整性与唯一性、最近自定义颜色记录（追加、去重、最多 20 个、移除）、RGB / 十六进制输入解析、字体与字重解析、已保存样式（保存当前外观、切换预设后切回、手动编辑清除选中、原地更新、重命名/删除/12 个上限、归一化与失效 ID 清理、重置后保留）、`lumaclock://` 深度链接解析以及 CLI 启动参数解析。前端在每次 CI 中都会通过 `tsc --noEmit` 类型检查并由 Vite 构建；在 macOS 上 `--diagnostics` 会对真实应用执行 72 项无界面检查。
+**测试覆盖：** 18 项 Rust 单元测试覆盖时间格式化（24/12 小时制、正午与午夜、中英文日期）、边缘缩放几何（锚点、等比缩放、边界钳制、全部 8 个方向的单调性）、预置位置几何（全部九个锚点、精确居中、边距、超大时钟钳制、副屏坐标原点、网格坐标、本地化名称）、偏好设置（默认值、往返序列化、旧版数据兼容、归一化、字重解析、预设隔离、重置语义）、预置色板的完整性与唯一性、最近自定义颜色记录（追加、去重、最多 20 个、移除）、RGB / 十六进制输入解析、字体与字重解析、已保存样式（保存当前外观、切换预设后切回、手动编辑清除选中、原地更新、重命名/删除/12 个上限、归一化与失效 ID 清理、重置后保留）、`lumaclock://` 深度链接解析以及 CLI 启动参数解析。前端在每次 CI 中都会通过 `tsc --noEmit` 类型检查并由 Vite 构建；在 macOS 上 `--diagnostics` 会对真实应用执行 73 项无界面检查。
 
 **持续集成与发布：** [`.github/workflows/release.yml`](.github/workflows/release.yml) 会在每次推送到 `main` 或 `tauri-rewrite`、推送 `v*` 标签、提交 Pull Request 以及手动触发时运行。测试任务在 Ubuntu 上运行核心单元测试与前端构建；随后构建矩阵分别在 `macos-15`（arm64）、`macos-15-intel`（x86_64）、`windows-latest`（x64，NSIS 安装包）与 `ubuntu-22.04`（x64，AppImage 与 `.deb`）上产出安装包，然后：
 
 - 推送到 `tauri-rewrite` 会刷新滚动的 **Nightly** 预发布版本，标签为 `nightly-tauri`，资源以 `LumaClock-nightly-tauri-` 开头；`main` 由 Swift workflow 维护自己的 `nightly` 预发布版本（资源以 `LumaClock-nightly-` 开头），两个分支的构建不会互相覆盖；
-- 推送形如 `v2.0.0` 的版本标签会发布标题为 `LumaClock 2.0.0 (Tauri)` 的 GitHub Release，把标签版本号合并进本次构建的 Tauri 配置（各平台都会显示正式版本号），并附上全部以 `LumaClock-2.0.0-…` 命名的安装包与 `SHA256SUMS.txt`。带预发布后缀的标签（如 `v2.0.0-beta.1`）会发布为 GitHub 预发布版本。
+- 推送形如 `v2.0.1` 的版本标签会发布标题为 `LumaClock 2.0.1 (Tauri)` 的 GitHub Release，把标签版本号合并进本次构建的 Tauri 配置（各平台都会显示正式版本号），并附上全部以 `LumaClock-2.0.1-…` 命名的安装包与 `SHA256SUMS.txt`。带预发布后缀的标签（如 `v2.0.0-beta.1`）会发布为 GitHub 预发布版本。
 
 ```bash
-git tag v2.0.0
-git push origin v2.0.0   # 自动构建并发布 Release
+git tag v2.0.1
+git push origin v2.0.1   # 自动构建并发布 Release
 ```
 
 Pull Request 只运行相同的测试与构建，不会发布任何内容。发布任务使用内置的 `GITHUB_TOKEN`（`contents: write` 权限），无需配置额外密钥。以后如需发布经过公证的 macOS 版本，可以在应用包构建完成后加入 Developer ID 签名与 `xcrun notarytool` 步骤；现有打包流程使用 `ditto`，会完整保留应用包结构。
 
-> **版本线与分支布局：** `main` 保留原生的 Swift/AppKit 实现（1.x，标签 `v1.0.0`）以及它自己的 `Build & Release` workflow；`tauri-rewrite` 保留 Tauri v2 重写版本（2.x，从 `v2.0.0` 开始）以及上述 `Build & Release (Tauri)` workflow。标签在整个仓库内共享，因此两条版本线使用各自的版本区间和各自的 Nightly 标签（`nightly` 与 `nightly-tauri`）；两个分支相互独立、并存。
+> **版本线与分支布局：** `main` 保留原生的 Swift/AppKit 实现（1.x，当前 `v1.0.1`）以及它自己的 `Build & Release` workflow；`tauri-rewrite` 保留 Tauri v2 重写版本（2.x，从 `v2.0.0` 开始）以及上述 `Build & Release (Tauri)` workflow。标签在整个仓库内共享，因此两条版本线使用各自的版本区间和各自的 Nightly 标签（`nightly` 与 `nightly-tauri`）；两个分支相互独立、并存。
 
 ## 贡献
 

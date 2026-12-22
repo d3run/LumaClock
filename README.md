@@ -34,15 +34,15 @@ It is a cross-platform desktop app built with [Tauri v2](https://v2.tauri.app): 
 
 Prebuilt releases live on the [Releases](../../releases) page. The Tauri rewrite is LumaClock's **2.x** line (`tauri-rewrite` branch); the original Swift/AppKit app stays on `main` as the **1.x** line, so the two never clash:
 
-- **Versioned releases** — pushing a `v2.x` tag such as `v2.0.0` publishes a GitHub Release titled `LumaClock 2.0.0 (Tauri)`; pre-release tags such as `v2.0.0-beta.1` are published as GitHub pre-releases.
+- **Versioned releases** — pushing a `v2.x` tag such as `v2.0.1` publishes a GitHub Release titled `LumaClock 2.0.1 (Tauri)`; pre-release tags such as `v2.0.0-beta.1` are published as GitHub pre-releases.
 - **Nightly** — every push to `tauri-rewrite` refreshes the rolling `nightly-tauri` pre-release with `LumaClock-nightly-tauri-` assets; `main` keeps its own `nightly` pre-release with `LumaClock-nightly-` assets from the Swift workflow.
 
 | Platform | Asset |
 | --- | --- |
-| macOS (Apple Silicon) | `LumaClock-2.0.0-macOS-arm64.zip` |
-| macOS (Intel) | `LumaClock-2.0.0-macOS-x86_64.zip` |
-| Windows (x64) | `LumaClock-2.0.0-Windows-x64-setup.exe` |
-| Linux (x64) | `LumaClock-2.0.0-Linux-x86_64.AppImage` · `LumaClock-2.0.0-Linux-x86_64.deb` |
+| macOS (Apple Silicon) | `LumaClock-2.0.1-macOS-arm64.zip` |
+| macOS (Intel) | `LumaClock-2.0.1-macOS-x86_64.zip` |
+| Windows (x64) | `LumaClock-2.0.1-Windows-x64-setup.exe` |
+| Linux (x64) | `LumaClock-2.0.1-Linux-x86_64.AppImage` · `LumaClock-2.0.1-Linux-x86_64.deb` |
 
 **macOS** — unzip and move `LumaClock.app` into **Applications**. The build is ad-hoc signed (not notarized), so on first launch right-click the app and choose **Open** — or run:
 
@@ -61,7 +61,7 @@ sudo apt install ./LumaClock-*.deb
 
 Click the LumaClock icon in the menu bar / system tray to open Settings; the clock appears in the top-right corner of your main screen.
 
-Releases are built by GitHub Actions on macOS 15 (Apple Silicon), macOS 15 Intel, Windows and Ubuntu 22.04 runners — see [`.github/workflows/release.yml`](.github/workflows/release.yml). Every run executes the Rust core unit tests and the frontend type-check/build before packaging, and `SHA256SUMS.txt` is attached to every release. The two branches coexist: `main` carries the original Swift/AppKit 1.x line (v1.0.0) with its own `Build & Release` workflow file, while `tauri-rewrite` carries the Tauri v2 rewrite (2.x, currently 2.0.0) and the `Build & Release (Tauri)` workflow.
+Releases are built by GitHub Actions on macOS 15 (Apple Silicon), macOS 15 Intel, Windows and Ubuntu 22.04 runners — see [`.github/workflows/release.yml`](.github/workflows/release.yml). Every run executes the Rust core unit tests and the frontend type-check/build before packaging, and `SHA256SUMS.txt` is attached to every release. The two branches coexist: `main` carries the original Swift/AppKit 1.x line (currently 1.0.1) with its own `Build & Release` workflow file, while `tauri-rewrite` carries the Tauri v2 rewrite (2.x, currently 2.0.1) and the `Build & Release (Tauri)` workflow.
 
 ## Why LumaClock?
 
@@ -73,7 +73,7 @@ Releases are built by GitHub Actions on macOS 15 (Apple Silicon), macOS 15 Intel
 
 **Nine preset spots on whichever display it is on.** **Settings → General → Position** shows a 3 × 3 miniature of the screen — four corners, four edge midpoints and the centre — and clicking a cell moves the clock there, with the current spot highlighted. With multiple displays the clock moves within the display it currently occupies, and the caption names that display; the quick menu offers the same nine spots under **Move to Position**. Dragging still overrides everything. The position is saved across launches and clamped back into the usable area if a display disappears.
 
-**Six curated looks, endless custom ones.** Start with Mist, Minimal, Amber, Neon, Paper or Ink, then tune text color (22 everyday swatches), background style (transparent, glass or solid), fill color (18 swatches), tint strength, opacity, corner radius, drop shadow and glow. The custom picker accepts any color, and clicking the hex value opens an RGB / hex editor for exact 0–255 channels. Custom colors are appended after the built-in swatches (up to 20 most recent per row) so they are one click away next time — right-click a saved swatch to remove it. Any manual tweak marks the look as *Custom*; timing and behaviour changes keep your active preset.
+**Six curated looks, endless custom ones.** Start with Mist, Minimal, Amber, Neon, Paper or Ink, then tune text color (22 everyday swatches), background style (transparent, glass or solid), fill color (18 swatches), tint strength, opacity, corner radius, drop shadow and glow. The custom picker accepts any color, and clicking the hex value opens an RGB / hex editor for exact 0–255 channels. Custom colors are appended after the built-in swatches (up to 20 most recent per row) so they are one click away next time — right-click a saved swatch to remove it; the swatch of the color currently in use stays pinned. Any manual tweak marks the look as *Custom*; timing and behaviour changes keep your active preset.
 
 **Save any look as your own style.** Once you have dragged the clock somewhere you like and dialed in a color, typeface, size, background and glow, click **Save Current as Style** in **Appearance → My Styles** and give it a name. LumaClock snapshots the whole look — colors, typeface (including a chosen system font), weight, size, tracking, background style and fill, tint strength, corner radius, shadow, glow and the clock's on-screen position. Saved styles appear as preview cards right under the curated presets: click one to switch straight back after trying another preset, right-click to update it with the current look, rename or delete it, and the same list is available from the quick menu's **Appearance Presets** submenu. Up to 12 styles are kept, oldest dropped first, and they survive **Reset to Defaults**.
 
@@ -221,7 +221,7 @@ A few behaviours worth knowing:
 
 - **Custom look:** changing any appearance control clears the selected preset and any active saved style, and shows a *Custom* badge. Choosing a System Font also counts as a custom look; clicking any curated preset card switches back to that preset's typeface. Changing time, language, opacity or lock state keeps the active preset or saved style.
 - **Saved styles:** **Save Current as Style** captures the current appearance plus where the clock sits on screen, and marks the new style as active. Applying a saved style restores all of it in one click — including the clock's position — and deselects any curated preset; picking a curated preset deselects the saved style. Up to 12 styles are kept (the oldest is dropped when a 13th is saved); styles are listed oldest to newest, and the right-click menu on each card can update it with the current look and position, rename it, or delete it (deleting the active style leaves the clock's current look in place). Saved styles are kept by **Reset to Defaults** (only the selection is cleared). Saving a style or switching to a saved one — from the cards or from the quick menu — also returns the preview's Dark / Light switcher to the current system appearance and resumes following system changes; saved styles never force a backdrop, while curated presets still pick the backdrop that suits their look (Ink → Light).
-- **Custom colors:** picking a color with the custom picker — or typing exact values in the RGB / hex editor opened from the hex label — appends it after the built-in swatches of the same row (text and fill have separate histories). Built-in swatches are never removed, re-picking a saved color moves it to the end, and only the 20 most recent custom colors are kept per row. Right-click any saved custom swatch and choose **Remove Color** to delete it; the clock's current color is left untouched.
+- **Custom colors:** picking a color with the custom picker — or typing exact values in the RGB / hex editor opened from the hex label — appends it after the built-in swatches of the same row (text and fill have separate histories). Built-in swatches are never removed, re-picking a saved color moves it to the end, and only the 20 most recent custom colors are kept per row. Right-click any saved custom swatch and choose **Remove Color** to delete it; the swatch of the color currently in use cannot be removed, and removing another swatch never changes the clock's current color.
 - **Recent system fonts:** choosing a font from **System Font** records it in a *Recently Used* strip below the picker (newest kept, duplicates moved to the end, at most 20). Click a chip to switch back, right-click and choose **Remove from Recently Used** to forget it — the active font is never changed by a removal.
 - **Reset to Defaults:** restores the Mist preset and every timing/behaviour value, but keeps your chosen language, saved custom colors, saved styles, recent system fonts and the clock's current position.
 - **Launch at login:** uses the platform's login-item mechanism (a LaunchAgent on macOS, the Run key on Windows, an XDG autostart entry on Linux). Move LumaClock into `/Applications` before enabling it on macOS for the most reliable login item.
@@ -314,7 +314,7 @@ cargo test --manifest-path crates/lumaclock-core/Cargo.toml   # 18 core unit tes
 
 # Automation modes (isolated temp data directory, never touch real settings)
 BIN=src-tauri/target/release/bundle/macos/LumaClock.app/Contents/MacOS/LumaClock
-$BIN --diagnostics                                   # 72 headless PASS/FAIL checks
+$BIN --diagnostics                                   # 73 headless PASS/FAIL checks
 $BIN --render /tmp/lumaclock-render                  # 21 PNG snapshots (macOS)
 $BIN --profile 10 --settings --profile-close-settings
 $BIN --export-icon /tmp/lumaclock-icon.png
@@ -328,21 +328,21 @@ $BIN --export-icon /tmp/lumaclock-icon.png
 | `make test` | Rust core unit tests + frontend type-check/build |
 | `make clean` | Remove `dist-ui/` and `src-tauri/target/` |
 
-**Test coverage:** the 18 Rust unit tests cover time formatting (24/12-hour, midnight/noon, English and Chinese dates), edge-resize geometry (anchors, proportional scaling, clamping, monotonicity for all eight edges), preset-position geometry (all nine anchors, exact centring, edge margins, oversized clamping, secondary-display origins, grid coordinates, localized names), preferences (defaults, round-trip, legacy payloads, normalization, weight resolution, preset isolation, reset semantics), built-in palette completeness and uniqueness, recent custom-color history (append, dedupe, 20-entry cap, removal), RGB / hex input parsing, font/weight resolution, saved styles (saving the current look, switching back after a preset, editing clears the active style, updating in place, rename/delete/12-style cap, normalization and stale-id cleanup, survival across reset), `lumaclock://` deep-link parsing and CLI launch-option parsing. The frontend is type-checked with `tsc --noEmit` and built by Vite on every CI run; on macOS `--diagnostics` runs 72 headless checks against the real app.
+**Test coverage:** the 18 Rust unit tests cover time formatting (24/12-hour, midnight/noon, English and Chinese dates), edge-resize geometry (anchors, proportional scaling, clamping, monotonicity for all eight edges), preset-position geometry (all nine anchors, exact centring, edge margins, oversized clamping, secondary-display origins, grid coordinates, localized names), preferences (defaults, round-trip, legacy payloads, normalization, weight resolution, preset isolation, reset semantics), built-in palette completeness and uniqueness, recent custom-color history (append, dedupe, 20-entry cap, removal), RGB / hex input parsing, font/weight resolution, saved styles (saving the current look, switching back after a preset, editing clears the active style, updating in place, rename/delete/12-style cap, normalization and stale-id cleanup, survival across reset), `lumaclock://` deep-link parsing and CLI launch-option parsing. The frontend is type-checked with `tsc --noEmit` and built by Vite on every CI run; on macOS `--diagnostics` runs 73 headless checks against the real app.
 
 **Continuous integration & releases:** [`.github/workflows/release.yml`](.github/workflows/release.yml) runs on every push to `main` or `tauri-rewrite`, every `v*` tag, pull requests and manual dispatches. A test job runs the core unit tests and the frontend build on Ubuntu; a build matrix then produces bundles on `macos-15` (arm64), `macos-15-intel` (x86_64), `windows-latest` (x64, NSIS installer) and `ubuntu-22.04` (x64, AppImage and `.deb`), and:
 
 - a push to `tauri-rewrite` refreshes the rolling **Nightly** pre-release tagged `nightly-tauri`, with assets prefixed `LumaClock-nightly-tauri-`; `main` keeps its own `nightly` pre-release (`LumaClock-nightly-` assets) from the Swift workflow, so the two branches never overwrite each other's builds;
-- pushing a version tag such as `v2.0.0` publishes a GitHub Release titled `LumaClock 2.0.0 (Tauri)`, merges the tag version into the Tauri config for that build (so every platform reports the released version), and attaches all assets named `LumaClock-2.0.0-…` plus `SHA256SUMS.txt`. Tags with a pre-release suffix such as `v2.0.0-beta.1` are published as GitHub pre-releases.
+- pushing a version tag such as `v2.0.1` publishes a GitHub Release titled `LumaClock 2.0.1 (Tauri)`, merges the tag version into the Tauri config for that build (so every platform reports the released version), and attaches all assets named `LumaClock-2.0.1-…` plus `SHA256SUMS.txt`. Tags with a pre-release suffix such as `v2.0.0-beta.1` are published as GitHub pre-releases.
 
 ```bash
-git tag v2.0.0
-git push origin v2.0.0   # builds and publishes the release
+git tag v2.0.1
+git push origin v2.0.1   # builds and publishes the release
 ```
 
 Pull requests run the same tests and builds but never publish anything. The workflow uses the built-in `GITHUB_TOKEN` with `contents: write` on the release job, so no extra secrets are required. To ship notarized macOS builds later, add Developer ID signing and `xcrun notarytool` steps after the bundle is built; the packaging steps already keep the bundle intact with `ditto`.
 
-> **Version lines & branch layout:** `main` holds the original native Swift/AppKit implementation (1.x, tagged `v1.0.0`) together with its own `Build & Release` workflow; `tauri-rewrite` holds the Tauri v2 rewrite (2.x, starting at `v2.0.0`) with the `Build & Release (Tauri)` workflow described above. Tags are shared across the repository, so the two lines use separate version ranges and separate Nightly tags (`nightly` vs `nightly-tauri`); the two branches coexist independently.
+> **Version lines & branch layout:** `main` holds the original native Swift/AppKit implementation (1.x, currently `v1.0.1`) together with its own `Build & Release` workflow; `tauri-rewrite` holds the Tauri v2 rewrite (2.x, starting at `v2.0.0`) with the `Build & Release (Tauri)` workflow described above. Tags are shared across the repository, so the two lines use separate version ranges and separate Nightly tags (`nightly` vs `nightly-tauri`); the two branches coexist independently.
 
 ## Contributing
 

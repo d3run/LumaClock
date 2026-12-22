@@ -299,8 +299,18 @@ impl Store {
         true
     }
 
+    /// Removes a saved custom color from the matching swatch row. Built-in
+    /// swatches are never stored here, so they cannot be removed, and the color
+    /// currently in use stays pinned so its swatch is never left blank.
     pub fn remove_recent_color(&mut self, color: RGBAColor, slot: ClockColorSlot) -> bool {
         let key = color.hex_string();
+        let active = match slot {
+            ClockColorSlot::Text => self.preferences.text_color.hex_string(),
+            ClockColorSlot::Background => self.preferences.background_color.hex_string(),
+        };
+        if key == active {
+            return false;
+        }
         let before = self.recent_colors(slot).len();
         match slot {
             ClockColorSlot::Text => self.preferences.recent_text_colors.retain(|c| c.hex_string() != key),

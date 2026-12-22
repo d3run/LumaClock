@@ -804,6 +804,29 @@ fn run_checks(app: &AppHandle, report: &mut Report) {
             && ColorPalette::background_colors().len() == 18,
         "",
     );
+    // The color in use stays pinned in its row: its swatch cannot be removed.
+    let active_recent = prefs(app).recent_text_colors[0];
+    let previous_text = prefs(app).text_color;
+    with_store(app, |store| {
+        store.update_appearance(|prefs| prefs.text_color = active_recent);
+    });
+    let removed_active = with_store(app, |store| {
+        store.remove_recent_color(active_recent, ClockColorSlot::Text)
+    });
+    {
+        let p = prefs(app);
+        report.check(
+            "the active color cannot be removed from recents",
+            !removed_active
+                && p.recent_text_colors.len() == 19
+                && p.recent_text_colors.contains(&active_recent)
+                && p.text_color == active_recent,
+            "",
+        );
+    }
+    with_store(app, |store| {
+        store.update_appearance(|prefs| prefs.text_color = previous_text);
+    });
     with_store(app, |store| {
         store.update_behavior(|prefs| prefs.language = AppLanguage::English);
     });
