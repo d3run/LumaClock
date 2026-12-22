@@ -14,3 +14,4 @@ target/
 src-tauri/target/
 src-tauri/gen/
 crates/lumaclock-core/Cargo.lock
+tauri.ci.json

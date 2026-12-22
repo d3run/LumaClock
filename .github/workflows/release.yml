@@ -18,85 +18,175 @@ permissions:
   contents: read
 
 jobs:
-  ci:
-    name: Test & build (${{ matrix.arch }})
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arch: arm64
-            runner: macos-15        # Apple Silicon
-          - arch: x86_64
-            runner: macos-15-intel  # Intel
+  test:
+    name: Core tests & frontend build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
 
-      - name: Show toolchain
-        run: |
-          swift --version
-          xcodebuild -version
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
 
-      - name: Resolve version and stamp Info.plist
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Type-check and build frontend
+        run: npm run build
+
+      - name: Run core unit tests
+        run: cargo test --manifest-path crates/lumaclock-core/Cargo.toml
+
+  build:
+    name: Build (${{ matrix.key }})
+    needs: test
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - key: macos-arm64
+            runner: macos-15        # Apple Silicon
+            os: macos
+            arch: arm64
+            bundles: app
+          - key: macos-x86_64
+            runner: macos-15-intel  # Intel
+            os: macos
+            arch: x86_64
+            bundles: app
+          - key: windows-x64
+            runner: windows-latest
+            os: windows
+            arch: x64
+            bundles: nsis
+          - key: linux-x64
+            runner: ubuntu-22.04
+            os: linux
+            arch: x86_64
+            bundles: deb,appimage
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install Linux dependencies
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libxdo-dev \
+            libssl-dev \
+            patchelf
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "src-tauri -> target"
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Resolve version
         id: version
+        shell: bash
         run: |
           set -euo pipefail
           if [[ "${GITHUB_REF_TYPE}" == "tag" && "${GITHUB_REF_NAME}" == v* ]]; then
             VERSION="${GITHUB_REF_NAME#v}"
             PREFIX="LumaClock-${VERSION}"
           else
-            VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)"
+            VERSION="$(node -e "const fs=require('fs');process.stdout.write(JSON.parse(fs.readFileSync('src-tauri/tauri.conf.json','utf8')).version)")"
             PREFIX="LumaClock-nightly"
           fi
-          # Stamp the CI-only copy of the plist so the app reports the released version
-          # and the workflow run number in Settings → General.
-          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${VERSION}" Resources/Info.plist
-          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${GITHUB_RUN_NUMBER}" Resources/Info.plist
+          # Merge the resolved version into the Tauri config for this build only,
+          # so tagged builds report the released version everywhere.
+          printf '{"version":"%s"}\n' "${VERSION}" > tauri.ci.json
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "prefix=${PREFIX}" >> "$GITHUB_OUTPUT"
-          echo "Building ${PREFIX} (version ${VERSION}) for ${{ matrix.arch }}"
+          echo "Building ${PREFIX} (version ${VERSION}) for ${{ matrix.key }}"
 
-      - name: Run unit tests
-        run: swift test --disable-sandbox
+      - name: Build bundles
+        run: npx tauri build --config tauri.ci.json --bundles ${{ matrix.bundles }}
 
-      - name: Build app bundle
-        run: ./scripts/build_app.sh
-
-      - name: Run runtime diagnostics
-        # The Intel macOS runner is a VM without a usable Metal device, and AppKit /
-        # SwiftUI rendering aborts in CoreAnimation's MTLLoader there (exit 134,
-        # "Target device architecture is nil"). Diagnostics therefore run on the
-        # Apple Silicon runner; the Intel job still runs the full unit tests and build.
-        if: matrix.arch == 'arm64'
-        run: ./dist/LumaClock.app/Contents/MacOS/LumaClock --diagnostics
-
-      - name: Verify and package
+      - name: Sign and package app (macOS)
+        if: matrix.os == 'macos'
+        shell: bash
         run: |
           set -euo pipefail
-          BIN="dist/LumaClock.app/Contents/MacOS/LumaClock"
-          ARCHS="$(lipo -archs "$BIN")"
+          APP="src-tauri/target/release/bundle/macos/LumaClock.app"
+          # Ad-hoc signature so the bundle has a stable identity for login items,
+          # single-instance and saved state on the user's machine.
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --deep --strict "$APP"
+          ARCHS="$(lipo -archs "$APP/Contents/MacOS/LumaClock")"
           echo "Binary architectures: $ARCHS"
           [[ "$ARCHS" == *"${{ matrix.arch }}"* ]] || { echo "error: expected ${{ matrix.arch }}, got $ARCHS" >&2; exit 1; }
-          codesign --verify --deep --strict dist/LumaClock.app
           ZIP="${{ steps.version.outputs.prefix }}-macOS-${{ matrix.arch }}.zip"
           mkdir -p dist/release
           # ditto keeps the bundle structure, symlinks and executable bit intact.
-          ditto -c -k --sequesterRsrc --keepParent dist/LumaClock.app "dist/release/${ZIP}"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "dist/release/${ZIP}"
           ls -lh "dist/release/${ZIP}"
 
-      - name: Upload app archive
+      - name: Package installer (Windows)
+        if: matrix.os == 'windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.version.outputs.version }}"
+          PREFIX="${{ steps.version.outputs.prefix }}"
+          SRC="src-tauri/target/release/bundle/nsis/LumaClock_${VERSION}_x64-setup.exe"
+          DEST="${PREFIX}-Windows-x64-setup.exe"
+          mkdir -p dist/release
+          cp "$SRC" "dist/release/${DEST}"
+          ls -lh "dist/release/${DEST}"
+
+      - name: Package bundles (Linux)
+        if: matrix.os == 'linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.version.outputs.version }}"
+          PREFIX="${{ steps.version.outputs.prefix }}"
+          mkdir -p dist/release
+          cp "src-tauri/target/release/bundle/appimage/LumaClock_${VERSION}_amd64.AppImage" \
+            "dist/release/${PREFIX}-Linux-x86_64.AppImage"
+          cp "src-tauri/target/release/bundle/deb/LumaClock_${VERSION}_amd64.deb" \
+            "dist/release/${PREFIX}-Linux-x86_64.deb"
+          chmod +x "dist/release/${PREFIX}-Linux-x86_64.AppImage"
+          ls -lh dist/release
+
+      - name: Upload release files
         uses: actions/upload-artifact@v7
         with:
-          name: LumaClock-${{ matrix.arch }}
-          path: dist/release/${{ steps.version.outputs.prefix }}-macOS-${{ matrix.arch }}.zip
+          name: LumaClock-${{ matrix.key }}
+          path: dist/release/*
           if-no-files-found: error
           retention-days: 14
 
   release:
     name: Publish release
-    needs: ci
+    needs: build
     if: github.event_name != 'pull_request'
     # Publishing only needs gh + shell tools, so run on a Linux runner and avoid
     # the macOS arm64 runner capacity queue.
@@ -111,7 +201,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Download app archives
+      - name: Download release files
         uses: actions/download-artifact@v8
         with:
           path: artifacts
@@ -136,32 +226,36 @@ jobs:
           fi
 
           mkdir -p upload
-          cp artifacts/*.zip upload/
-          (cd upload && sha256sum *.zip > SHA256SUMS.txt)
+          cp artifacts/* upload/
+          (cd upload && sha256sum * > SHA256SUMS.txt)
 
           cat > upload/notes.md <<'EOF'
           ## @TITLE@
 
-          Built automatically from commit `@SHA@` on @DATE@. Requires macOS 14 Sonoma or later.
+          Built automatically from commit `@SHA@` on @DATE@.
 
-          | Mac | Download |
+          | Platform | Download |
           | --- | --- |
-          | Apple Silicon (M1–M4) | `@PREFIX@-macOS-arm64.zip` |
-          | Intel | `@PREFIX@-macOS-x86_64.zip` |
+          | macOS (Apple Silicon) | `@PREFIX@-macOS-arm64.zip` |
+          | macOS (Intel) | `@PREFIX@-macOS-x86_64.zip` |
+          | Windows (x64) | `@PREFIX@-Windows-x64-setup.exe` |
+          | Linux (x64) | `@PREFIX@-Linux-x86_64.AppImage` · `@PREFIX@-Linux-x86_64.deb` |
 
           Checksums are in `SHA256SUMS.txt`.
 
           ### Install
-          1. Unzip the archive and move `LumaClock.app` into **Applications**.
-          2. The app is ad-hoc signed (not notarized), so on first launch right-click the app and choose **Open** — or run `xattr -dr com.apple.quarantine /Applications/LumaClock.app`.
-          3. Click the stopwatch icon in the menu bar to open Settings. The clock appears in the top-right corner of your main screen.
+          - **macOS 14+:** unzip, move `LumaClock.app` into **Applications**. The build is ad-hoc signed (not notarized), so on first launch right-click the app and choose **Open** — or run `xattr -dr com.apple.quarantine /Applications/LumaClock.app`.
+          - **Windows 10/11 (x64):** run the installer. If SmartScreen warns about an unknown publisher, choose **More info → Run anyway**.
+          - **Linux (x64):** make the AppImage executable and run it (`chmod +x LumaClock-*.AppImage`), or install the `.deb` with `sudo apt install ./LumaClock-*.deb`. WebKitGTK 4.1 and an AppIndicator host are required.
+
+          Click the LumaClock icon in the menu bar / system tray to open Settings. The clock appears in the top-right corner of your main screen.
 
           ### 安装
-          1. 解压下载的压缩包，把 `LumaClock.app` 拖进「应用程序」文件夹。
-          2. 应用为临时签名（未公证），首次打开请右键点击应用并选择「打开」，或在终端执行 `xattr -dr com.apple.quarantine /Applications/LumaClock.app`。
-          3. 点击菜单栏的秒表图标即可打开设置，时钟会出现在主屏幕右上角。
+          - **macOS 14+：** 解压后把 `LumaClock.app` 拖进「应用程序」文件夹。应用为临时签名（未公证），首次打开请右键点击应用并选择「打开」，或在终端执行 `xattr -dr com.apple.quarantine /Applications/LumaClock.app`。
+          - **Windows 10/11 (x64)：** 运行安装程序；若 SmartScreen 提示未知发布者，选择「更多信息 → 仍要运行」。
+          - **Linux (x64)：** 给 AppImage 加执行权限后直接运行（`chmod +x LumaClock-*.AppImage`），或用 `sudo apt install ./LumaClock-*.deb` 安装 `.deb`。需要 WebKitGTK 4.1 与 AppIndicator 支持。
 
-          需要 macOS 14 Sonoma 或更高版本。
+          点击菜单栏 / 系统托盘中的 LumaClock 图标即可打开设置，时钟会出现在主屏幕右上角。
           EOF
 
           sed -i \
@@ -187,20 +281,26 @@ jobs:
         run: |
           set -euo pipefail
           cd upload
+          ASSETS=()
+          for f in *; do
+            if [[ "$f" != "notes.md" ]]; then
+              ASSETS+=("$f")
+            fi
+          done
           if [[ "$CHANNEL" == "tag" ]]; then
             if gh release view "$TAG" >/dev/null 2>&1; then
-              gh release upload "$TAG" ./*.zip SHA256SUMS.txt --clobber
+              gh release upload "$TAG" "${ASSETS[@]}" --clobber
               gh release edit "$TAG" --title "$TITLE" --notes-file notes.md
             else
-              gh release create "$TAG" ./*.zip SHA256SUMS.txt \
+              gh release create "$TAG" "${ASSETS[@]}" \
                 --title "$TITLE" --notes-file notes.md --verify-tag
             fi
           else
             if gh release view nightly >/dev/null 2>&1; then
               gh release edit nightly --target "$GITHUB_SHA" --title "$TITLE" --notes-file notes.md --prerelease
-              gh release upload nightly ./*.zip SHA256SUMS.txt --clobber
+              gh release upload nightly "${ASSETS[@]}" --clobber
             else
-              gh release create nightly ./*.zip SHA256SUMS.txt \
+              gh release create nightly "${ASSETS[@]}" \
                 --target "$GITHUB_SHA" --title "$TITLE" --notes-file notes.md --prerelease
             fi
           fi

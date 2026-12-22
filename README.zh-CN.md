@@ -10,11 +10,10 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-red.svg" alt="许可证：MITNC-1.0" /></a>
-  <img src="https://img.shields.io/badge/Platform-macOS%2014%2B-black.svg" alt="平台：macOS 14+" />
-  <img src="https://img.shields.io/badge/Swift-6.0-orange.svg" alt="Swift 6.0" />
-  <img src="https://img.shields.io/badge/Dependencies-none-brightgreen.svg" alt="零第三方依赖" />
-  <img src="https://img.shields.io/badge/Tests-68%20passing-brightgreen.svg" alt="68 项单元测试通过" />
-  <img src="https://img.shields.io/badge/Runtime%20checks-101%20passing-blue.svg" alt="101 项运行时诊断通过" />
+  <img src="https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20Linux-black.svg" alt="平台：macOS、Windows、Linux" />
+  <img src="https://img.shields.io/badge/Tauri-2-24C8DB.svg" alt="Tauri 2" />
+  <img src="https://img.shields.io/badge/Rust%20core-16%20tests%20passing-brightgreen.svg" alt="Rust 核心：16 项测试通过" />
+  <img src="https://img.shields.io/badge/UI-React%2019%20%2B%20TypeScript-3178C6.svg" alt="界面：React 19 + TypeScript" />
 </p>
 
 <p align="center">
@@ -23,7 +22,9 @@
 
 ---
 
-LumaClock 是一款原生 macOS 菜单栏小工具，在桌面上放一只克制、无边框的 `HH:mm:ss` 时钟。它没有标题栏、没有窗口按钮、没有任何多余装饰——只有时间。你可以把它拖到任何位置，拖动任意一条边或一个角来缩放；它始终位于所有窗口之上、跟随你切换桌面 Space，即使其他应用进入全屏也不会被盖住。六款精选预设，加上颜色、背景、字体与时间格式的完整调节，让它真正属于你的桌面；类型安全的本地化层让整个界面在英文与简体中文之间即时切换。
+LumaClock 在桌面上放一只克制、无边框的 `HH:mm:ss` 时钟。它没有标题栏、没有窗口按钮、没有任何多余装饰——只有时间。你可以把它拖到任何位置，拖动任意一条边或一个角来缩放；它始终位于所有窗口之上。六款精选预设，加上颜色、背景、字体与时间格式的完整调节，以及你自己的已保存样式，让它真正属于你的桌面；本地化层让整个界面在英文与简体中文之间即时切换。
+
+这是一款使用 [Tauri v2](https://v2.tauri.app) 构建的跨平台桌面应用：后端是 Rust（`lumaclock-core` + `src-tauri`），界面是 React 19 + TypeScript，运行在 **macOS 14+**、**Windows 10/11** 与 **Linux** 的系统 WebView 中。
 
 <p align="center">
   <img src="docs/screenshots/zh-appearance-dark.jpg" width="760" alt="LumaClock 外观设置——深色模式，晨雾预设" />
@@ -31,47 +32,59 @@ LumaClock 是一款原生 macOS 菜单栏小工具，在桌面上放一只克制
 
 ## 下载安装
 
-已构建好的临时签名版本发布在 [Releases](../../releases) 页面。每次推送到 `main` 都会刷新滚动的 **Nightly** 预发布版本，推送 `v*` 标签则会发布正式版本：
+已构建好的版本发布在 [Releases](../../releases) 页面。每次推送到 `main` 都会刷新滚动的 **Nightly** 预发布版本，推送 `v*` 标签则会发布正式版本：
 
-| 芯片 | 下载文件 |
+| 平台 | 下载文件 |
 | --- | --- |
-| Apple Silicon（M1–M4） | `LumaClock-<版本>-macOS-arm64.zip` |
-| Intel | `LumaClock-<版本>-macOS-x86_64.zip` |
+| macOS（Apple Silicon） | `LumaClock-<版本>-macOS-arm64.zip` |
+| macOS（Intel） | `LumaClock-<版本>-macOS-x86_64.zip` |
+| Windows（x64） | `LumaClock-<版本>-Windows-x64-setup.exe` |
+| Linux（x64） | `LumaClock-<版本>-Linux-x86_64.AppImage` · `LumaClock-<版本>-Linux-x86_64.deb` |
 
-1. 解压压缩包，把 `LumaClock.app` 拖进「应用程序」文件夹。
-2. 应用为临时签名（未公证），首次打开请右键点击应用并选择「打开」，或在终端执行：
-   ```bash
-   xattr -dr com.apple.quarantine /Applications/LumaClock.app
-   ```
-3. 点击菜单栏的秒表图标即可打开设置，时钟会出现在主屏幕右上角。
+**macOS**——解压后把 `LumaClock.app` 拖进「应用程序」文件夹。应用为临时签名（未公证），首次打开请右键点击应用并选择「打开」，或在终端执行：
 
-发布包由 GitHub Actions 在 macOS 15（Apple Silicon）与 macOS 15 Intel 运行器上构建——见 [`.github/workflows/release.yml`](.github/workflows/release.yml)。每次构建都会先运行单元测试与运行时诊断再打包，每个 Release 都附带 `SHA256SUMS.txt` 校验文件。
+```bash
+xattr -dr com.apple.quarantine /Applications/LumaClock.app
+```
+
+**Windows**——运行安装程序；若 SmartScreen 提示未知发布者，选择「更多信息 → 仍要运行」。
+
+**Linux**——给 AppImage 加执行权限后直接运行，或用 `.deb` 安装：
+
+```bash
+chmod +x LumaClock-*.AppImage && ./LumaClock-*.AppImage
+sudo apt install ./LumaClock-*.deb
+```
+
+点击菜单栏 / 系统托盘中的 LumaClock 图标即可打开设置，时钟会出现在主屏幕右上角。
+
+发布包由 GitHub Actions 在 macOS 15（Apple Silicon）、macOS 15 Intel、Windows 与 Ubuntu 22.04 运行器上构建——见 [`.github/workflows/release.yml`](.github/workflows/release.yml)。每次构建都会先运行 Rust 核心单元测试与前端类型检查 / 构建再打包，每个 Release 都附带 `SHA256SUMS.txt` 校验文件。
 
 ## 为什么选择 LumaClock？
 
-**始终置顶——包括全屏应用。** 时钟是一个 `.statusBar` 层级的 `NSPanel`，并声明 `.canJoinAllSpaces`、`.canJoinAllApplications`、`.fullScreenAuxiliary`、`.stationary` 与 `.ignoresCycle`。它跟随你切换 Space，在其他应用全屏时依然显示，也不会出现在窗口切换循环里；由于它加入了其他应用所在的窗口集合，调度中心的三指滑动切换 Space 不会把它扫走，即便 Space 真的切换了，面板也会在过渡结束后立刻重新置前。
+**始终置顶——包括全屏应用。** 时钟是一个无边框、透明、始终置顶的窗口，没有标题栏、没有窗口按钮，也不会占用程序坞或任务栏。在 macOS 上它会加入所有 Space，在其他应用全屏时依然显示，并且不会出现在窗口切换循环中（`canJoinAllSpaces`、`fullScreenAuxiliary`、`stationary`、`ignoresCycle`、`hidesOnDeactivate = false`）。在 Windows 上它是一个不抢焦点的工具窗口（`WS_EX_TOOLWINDOW`、`WS_EX_NOACTIVATE`），点击时钟不会夺走你正在使用的应用的键盘焦点。在 Linux 上它是一个不占任务栏、始终置顶的窗口。
 
-**钟面之上，别无他物。** 面板无边框、不抢焦点、没有任何按钮——整个视图层级里找不到一个 `NSButton`。点击时钟不会夺走你正在使用的应用的键盘焦点，也不会占用程序坞图标。
+**钟面之上，别无他物。** 时钟窗口创建时处于隐藏状态，直到界面测量出自身尺寸并上报给后端后才显示——位置、尺寸与首次绘制一次完成，不会先在错误尺寸下闪一下。设置窗口是独立窗口，只在首次打开时才创建。
 
-**拖动即移动，拖边即缩放。** 按住钟面即可移动到任意位置；四条边与四个角共 8 个隐形拖拽区覆盖在可见的胶囊边缘上，围绕对侧锚点把字号在 14–160 pt 之间等比缩放。鼠标一移到边框上，光标立即变成对应的缩放箭头（无需先点击），移到钟面则变成张开的手形；尺寸会被限制在屏幕可视范围内，新的字号也会被记住。
+**拖动即移动，拖边即缩放。** 按住钟面即可移动到任意位置（光标变为抓取手势，窗口使用系统原生拖动）；四条边与四个角共 8 个隐形拖拽区覆盖在可见的胶囊边缘上，围绕对侧锚点把字号在 14–160 pt 之间等比缩放。鼠标一移到边框上，光标立即变成对应的缩放箭头（无需先点击）。尺寸会被限制在屏幕可视范围内，新的字号也会被记住。
 
-**九个预置位置，跟随当前显示器。** 在「设置 → 通用 → 位置」中，九个预置位置以 3 × 3 的屏幕缩略图呈现——四角、四边中点与正中央，当前所在位置会高亮显示，点击即可移动。连接多台显示器时，时钟只会在它当前所在的那块屏幕上移动，旁边还会标出当前显示器名称；右键快捷菜单的「移动到位置」提供同样的九个位置。自由拖动随时生效，`lumaclock://reset-position` 会把时钟移到当前显示器的右上角。
+**九个预置位置，跟随当前显示器。** 在「设置 → 通用 → 位置」中，九个预置位置以 3 × 3 的屏幕缩略图呈现——四角、四边中点与正中央，当前所在位置会高亮显示，点击即可移动。连接多台显示器时，时钟只会在它当前所在的那块屏幕上移动，旁边还会标出当前显示器名称；右键快捷菜单的「移动到位置」提供同样的九个位置。自由拖动随时生效。位置跨启动保留，显示器被拔掉后会被重新钳制回可用区域。
 
 **六款精选风格，无限自定义。** 从晨雾、极简、暖阳、霓虹、纸感、墨黑开始，再调节文字颜色（22 个常用色板）、背景样式（透明、毛玻璃或纯色）、底色（18 个常用色板）、着色强度、不透明度、圆角、投影与辉光。自定义取色器可选任意颜色，点击十六进制色值还能打开 RGB / 十六进制编辑器，精确输入 0–255 的红绿蓝数值。自定义颜色会追加到预置色板之后（每行最多保留最近 20 个），下次一点即用；右击已保存的色块即可移除。任何手动外观调整都会把当前风格标记为「自定义」；时间与行为设置则不会清除当前预设。
 
 **把喜欢的搭配保存成自己的样式。** 把时钟拖到顺手的位置、调好颜色、字体、字号、背景与辉光之后，在外观 →「我的样式」点击「将当前保存为样式」并起个名字即可。LumaClock 会完整记录当前外观——文字颜色、底色、背景样式与着色强度、字体（包括选定的系统字体）、字重、字号、字距、圆角、投影、辉光，以及时钟在屏幕上的位置。保存的样式会以预览卡片的形式出现在精选预设下方：试过其他预设后，点击卡片即可一键切回；右击卡片可以用当前外观更新、重命名或删除；右键快捷菜单的「外观预设」子菜单里也能直接切换。最多保留 12 个样式（超出时丢弃最早的），并且「恢复默认设置」不会删除它们。
 
-**有品味的字体系统。** 八款精选字体均带实时示例：系统圆体、系统无衬线、系统等宽、Avenir Next、DIN Alternate、Futura、Georgia 与 Didot；此外还提供**系统字体**入口，可在弹层中搜索并预览本机安装的全部字体家族（每行都有 `19:22` 实时示例）。最近使用过的 20 个系统字体会以标签形式记在下方，一点即可切回，右击标签可将其移除。字重选项会根据当前字体（包括任意系统字体）实际提供的字重自适应，字号与字距各有一条滑杆。
+**有品味的字体系统。** 八款精选字体均带实时示例：系统圆体、系统无衬线、系统等宽、Avenir Next、DIN Alternate、Futura、Georgia 与 Didot；此外还提供**系统字体**入口，可在弹层中搜索并预览本机安装的全部字体家族（通过 `fontdb` 枚举，每行都有 `19:22` 实时示例）。最近使用过的 20 个系统字体会以标签形式记在下方，一点即可切回，右击标签可将其移除。字重选项会根据当前字体（包括任意系统字体）实际提供的字重自适应，字号与字距各有一条滑杆。
 
-**浮光——时间如流水。** 应用图标、设置页预览与菜单栏图标共用同一枚开口表盘秒表标志：带钩状流光尾迹，左侧五道横线化作随水波起伏的波纹，把开口填满——中间三条略长、上下各一条略短，在开口内上下居中、与上下开口的间距相等——以紫到青的渐变描边在透明底上呈现——没有卡片底、没有圆角方块——像时间从表盘边流过。菜单栏使用同一标志的 18 pt 模板图标，清晰利落；设置页每个侧边栏标签也换上了同风格的线性图标——外观是水面上的日出（浮光跃金），字体是手绘的「A」，时间是流动的秒表，通用是三条滑杆。
+**浮光——时间如流水。** 应用图标、设置页预览与托盘图标共用同一枚开口表盘秒表标志：带钩状流光尾迹，左侧五道横线化作随水波起伏的波纹，把开口填满——中间三条略长、上下各一条略短，在开口内上下居中、与上下开口的间距相等——以紫到青的渐变描边在透明底上呈现——没有卡片底、没有圆角方块——像时间从表盘边流过。设置页每个侧边栏标签也换上了同风格的线性图标——外观是水面上的日出（浮光跃金），字体是手绘的「A」，时间是流动的秒表，通用是三条滑杆。
 
-**首帧即跟随系统外观。** 外观预览的深色 / 浅色切换器默认选中 macOS 当前的系统外观，并在系统外观变化时实时跟随，直到你手动选择其中一侧。
+**首帧即跟随系统外观。** 外观预览的深色 / 浅色切换器默认选中系统当前的外观，并在系统外观变化时实时跟随，直到你手动选择其中一侧。
 
 **时间由你定义。** 支持 24 小时制与 12 小时制、显示或隐藏秒、冒号闪烁、日期与星期。日期文本和辅助功能描述跟随界面语言，窗口会围绕当前显示内容自动调整大小。
 
-**默认英语，内置简体中文。** 全新安装默认使用英语；在「设置 → 通用 → 语言」中切换为简体中文后立即生效——侧边栏、控件、菜单、状态栏提示、窗口标题、日期格式与 VoiceOver 文案全部无需重启即可更新。
+**默认英语，内置简体中文。** 全新安装默认使用英语；在「设置 → 通用 → 语言」中切换为简体中文后立即生效——侧边栏、控件、原生托盘与快捷菜单、托盘提示、窗口标题、日期格式与辅助功能文案全部无需重启即可更新。
 
-**安静、轻量、零额外权限。** 悬浮时钟直接使用 CoreText 与 Core Animation 图层绘制，不依赖 SwiftUI 视图树，因此仅显示时钟时不会构建 SwiftUI 界面，在测试机上稳定占用约 **0.01% CPU、约 16–17 MB** 物理内存（峰值约 19 MB）。单个对齐整点边界的计时器驱动时钟：显示秒或开启冒号闪烁时每秒一次；隐藏秒且关闭冒号闪烁时自动降为每 60 秒一次（每分钟仅一次唤醒）。可见输出未变化的计时会直接跳过，时间格式化走整数快速路径且每秒只执行一次；显示器休眠或应用隐藏时计时器自动暂停；字体度量在两次计时之间复用缓存。设置窗口、设置页预览计时器与登录项管理器均在首次使用时才创建，关闭后释放并清理缓存。打开设置窗口时约 0.01% CPU、约 42 MB；由于 macOS 在首次打开设置后会保留 SwiftUI 与 AppKit 的常驻缓存，关闭设置后物理内存会停留在约 40 MB，直到下次重新启动。不联网、无统计、无账号，不需要辅助功能或屏幕录制权限，零第三方依赖。
+**安静、本地。** 不联网、无统计、无账号、不需要任何特殊权限。单个对齐整点边界的计时器驱动钟面：显示秒或开启冒号闪烁时每秒一次，隐藏秒且关闭冒号闪烁时每分钟一次。可见输出未变化的计时会直接跳过，窗口隐藏时计时器自动暂停。钟面是与设置页预览共用的小型 React 组件；设置窗口首次打开时才创建，关闭时隐藏而不销毁，因此再次打开是即时的。原生毛玻璃由系统提供（macOS 的 vibrancy、Windows 的 Acrylic）；Linux 上的毛玻璃背景使用半透明填充，不提供原生模糊。
 
 ## 风格预设
 
@@ -86,43 +99,62 @@ LumaClock 是一款原生 macOS 菜单栏小工具，在桌面上放一只克制
 
 ## 系统要求
 
-- **macOS 14 Sonoma 或更高版本**——已在 macOS 27.3 上开发验证。
-- **Xcode 16 或更高版本**，配备 Swift 6 工具链——使用 Xcode 27.3 与 Swift 6.4.4 构建。
-- Apple Silicon 或 Intel Mac；构建脚本面向运行它的当前 Mac 架构。
-- 无需 Homebrew、CocoaPods、npm 或其他包管理器，仅使用 Xcode 自带的 Swift 工具链即可完成全部构建。
+- **macOS 14 Sonoma 或更高版本**（Apple Silicon 或 Intel），需安装 Xcode 命令行工具。
+- **Windows 10 或 11（x64）**，需要 Microsoft Edge WebView2 运行时——Windows 11 与当前版本的 Windows 10 已预装。
+- **Linux（x64）**，需要 WebKitGTK 4.1 与支持 AppIndicator 的托盘宿主（GNOME 需要安装 AppIndicator 扩展）。Debian / Ubuntu 可执行：
+
+  ```bash
+  sudo apt install libwebkit2gtk-4.1-0 libayatana-appindicator3-1 librsvg2-2
+  ```
+
+- **从源码构建：** Node.js 20.19+（推荐 22 LTS）、npm 以及当前稳定版 Rust 工具链。Debian / Ubuntu 还需安装构建依赖：
+
+  ```bash
+  sudo apt install build-essential curl wget file libssl-dev libxdo-dev \
+    libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+  ```
 
 ## 快速开始
 
 ```bash
 git clone <repository-url> LumaClock
 cd LumaClock
+npm install
 
-# 构建 dist/LumaClock.app（release，已为本地使用做 ad-hoc 签名）
-make app
+# 开发模式（Vite 开发服务器运行在 127.0.0.1:1420，同时启动调试版应用）
+npm run tauri dev
 
-# 启动
-open dist/LumaClock.app
+# 为当前平台构建发布包
+npm run tauri build
 ```
 
-也可以直接运行 `make run` 完成构建并打开应用。首次启动后，菜单栏会出现一个小秒表图标，浮动时钟会停在主屏幕右上角。
+在 macOS 上也可以使用 Makefile：
 
-> **关于签名：** 本地构建使用 ad-hoc 签名（`codesign --sign -`），足以在本机运行，并为 URL Scheme 与状态保存提供稳定的应用标识。如需分发给其他用户，请改用 Developer ID 证书签名并完成公证（notarization）。
+```bash
+make app     # 构建 src-tauri/target/release/bundle/macos/LumaClock.app（ad-hoc 签名）
+make run     # 构建并打开应用
+make test    # Rust 核心单元测试 + 前端类型检查 / 构建
+```
+
+首次启动后，菜单栏 / 系统托盘会出现一个小图标，浮动时钟会停在主屏幕右上角。
+
+> **关于签名：** 本地 macOS 构建使用 ad-hoc 签名，足以在本机运行。如需分发给其他用户，请改用 Developer ID 证书签名并完成公证（notarization）；Windows 安装包也建议签名以避免 SmartScreen 提示。
 
 ## 使用方法
 
 | 操作 | 手势 |
 | --- | --- |
-| **移动时钟** | 按住钟面拖动。鼠标移到钟面上会变成张开的手形。 |
+| **移动时钟** | 按住钟面拖动。鼠标移到钟面上会变成抓取手势。 |
 | **缩放时钟** | 鼠标移到任意一条边或角上，光标会立即变成对应的缩放箭头，再拖动即可；字号在 14–160 pt 之间等比缩放。 |
-| **快捷菜单** | 右键（或 Control + 点击）时钟，或右键菜单栏图标。 |
-| **打开设置** | 左键点击菜单栏图标；或在快捷菜单中选择「打开设置…」；设置窗口聚焦时也可按 `⌘,`。 |
-| **关闭设置** | 点击红色关闭按钮或按 `⌘W`，LumaClock 会继续运行。 |
+| **快捷菜单** | 右键（或 Control + 点击）时钟，或右键菜单栏 / 托盘图标。 |
+| **打开设置** | 左键点击菜单栏 / 托盘图标；或在快捷菜单中选择「打开设置…」；或再次启动 LumaClock（单实例）。 |
+| **关闭设置** | 点击关闭按钮或按 `⌘W` / `Alt+F4`，LumaClock 会继续运行。 |
 | **锁定位置** | 「设置 → 通用 → 锁定位置」或快捷菜单。锁定后无法移动与缩放，但右键仍可打开菜单解锁。 |
 | **移动到预置位置** | 快捷菜单 →「移动到位置」选择九个位置之一，或点击「设置 → 通用 → 位置」中的 3 × 3 网格。时钟会在它当前所在的显示器内移动。 |
 | **保存与切回样式** | 设置 → 外观 →「我的样式」→「将当前保存为样式」，或在时钟上右击 →「外观预设」→ 选择已保存的样式。右击样式卡片可用当前外观更新、重命名或删除。 |
-| **退出** | 快捷菜单 →「退出 LumaClock」，或设置窗口聚焦时按 `⌘Q`。 |
+| **退出** | 快捷菜单 →「退出 LumaClock」。 |
 
-LumaClock 以仅菜单栏代理（`LSUIElement`）方式运行，因此没有程序坞图标，也不会出现在 `⌘Tab` 切换器中。关闭设置窗口不会退出应用。时钟位置会被限制在当前屏幕的可用区域内，不会掉到菜单栏或程序坞下面找不到；跨启动与显示器配置变化都会记住上次的位置。
+在 macOS 上，LumaClock 以仅菜单栏代理（`LSUIElement`）方式运行，因此没有程序坞图标，也不会出现在 `⌘Tab` 切换器中；在 Windows 与 Linux 上它驻留在系统托盘，时钟不占任务栏。关闭设置窗口不会退出应用。时钟位置会被限制在当前屏幕的可用区域内，不会掉到菜单栏或任务栏下面找不到；跨启动都会记住上次的位置。
 
 ## 界面截图
 
@@ -136,7 +168,7 @@ LumaClock 以仅菜单栏代理（`LSUIElement`）方式运行，因此没有程
   <img src="docs/screenshots/zh-appearance-ink.jpg" width="760" alt="墨黑预设：深色界面与浅色桌面预览" />
 </p>
 
-截图由应用内置的 `--render` 模式从真实界面渲染。英文界面截图见 [README.md](README.md)。
+截图由构建后的 React 前端渲染。英文界面截图见 [README.md](README.md)。
 
 ## 设置说明
 
@@ -154,135 +186,123 @@ LumaClock 以仅菜单栏代理（`LSUIElement`）方式运行，因此没有程
 - **自定义颜色：** 用自定义取色器选色，或点击色值打开 RGB / 十六进制编辑器精确输入数值后，颜色会追加到同一行的预置色板之后（文字颜色与底色各自独立记录）。预置色板不会被移除；重复选择已保存的颜色会把它移到末尾；每行只保留最近使用的 20 个自定义颜色。右击任意已保存的自定义色块并选择「移除颜色」即可删除，当前时钟颜色保持不变。
 - **最近使用的字体：** 通过「系统字体」选过的字体会记在弹层下方的「最近使用」区域（保留最新、重复选择会移到末尾、最多 20 个）。点击标签即可切回，右击并选择「从最近使用中移除」即可删除，移除不会改变当前正在使用的字体。
 - **恢复默认设置：** 恢复晨雾预设以及所有时间与行为默认值，但会保留你选择的语言、已保存的自定义颜色、已保存的样式、最近使用的系统字体与时钟当前位置。
-- **登录时自动启动：** 使用 `SMAppService.mainApp`。开启前建议先把 LumaClock 移入 `/Applications`，登录项会更稳定。如果 macOS 要求批准，设置页会显示「打开登录项设置」按钮；注册失败会就地提示错误。
-- **全屏行为：** 时钟始终位于普通窗口与全屏 Space 之上，并加入其他应用的窗口集合，因此三指滑动切换 Space 不会把它扫走；活动 Space 过渡结束后也会重新置前。它被限制在屏幕可视区域内，因此常规使用下不会遮挡菜单栏。
+- **登录时自动启动：** 使用系统自带的登录项机制（macOS 为 LaunchAgent，Windows 为注册表 Run 项，Linux 为 XDG autostart 条目）。在 macOS 上开启前建议先把 LumaClock 移入 `/Applications`，登录项会更稳定。
+- **全屏行为：** 在 macOS 上，时钟始终位于普通窗口与全屏 Space 之上，并加入其他应用的窗口集合，因此三指滑动切换 Space 不会把它扫走；它被限制在屏幕可视区域内，常规使用下不会遮挡菜单栏。在 Windows 与 Linux 上，它是一个无边框、始终置顶、限制在屏幕工作区内的窗口。
 
 ## 多语言
 
-- **默认语言：** 英语。全新安装、清空偏好设置，以及缺少 `language` 字段的旧版配置都会解析为英语。
-- **即时切换：** 「设置 → 通用 → 语言 → English / 简体中文」。所有 SwiftUI 界面直接由 `ClockStore` 刷新；AppKit 负责的字符串（主菜单、快捷菜单、状态栏提示、设置窗口标题）由 `AppDelegate.applyLanguage(_:)` 重建。
-- **本地化内容：** 标签页标题与副标题、侧边栏提示、预设名称与描述、字体名称与标签、字重名称、说明文字、对话框、菜单、日期文本（`Dec 21 · Mon` 与 `12月21日 · 周一`）以及 VoiceOver 描述。
-- **新增语言：** 所有文案集中在一个类型安全的值类型 `Sources/LumaClockKit/Models/L10n.swift` 中。在 `AppLanguage` 中增加枚举项，并在 `L10n` 中补充对应文案，语言选择器就会自动出现新选项。
-
-## 深度链接与命令行
-
-LumaClock 注册了 `lumaclock://` URL Scheme：
-
-| 链接 | 效果 |
-| --- | --- |
-| `lumaclock://settings` | 打开设置窗口。 |
-| `lumaclock://preset/<id>` | 应用指定预设：`mist`、`minimal`、`amber`、`neon`、`paper` 或 `ink`。 |
-| `lumaclock://reset-position` | 将时钟移回它当前所在显示器的右上角。 |
-
-```bash
-open "lumaclock://preset/neon"
-open "lumaclock://settings"
-```
-
-应用二进制还支持以下自动化与质量检查参数：
-
-| 参数 | 效果 |
-| --- | --- |
-| `--settings` | 启动时打开设置窗口。 |
-| `--tab appearance\|typography\|time\|general` | 指定初始设置标签页。 |
-| `--diagnostics` | 运行 101 项运行时诊断（窗口属性、布局、设置窗口身份、预览计时器生命周期与控制器释放、AppKit 时钟图层、计时器节奏、全部九个预置位置与当前显示器定位、可见边缘命中区、悬停光标跟踪、真实鼠标事件缩放、锁定、语言切换、最近颜色记录与移除、系统字体选择与最近字体记忆、已保存样式（保存、字段捕获、取消预设、应用、位置还原、快捷菜单列出、重命名、原地更新、删除、重置后保留）、自定义菜单栏图标、跟随系统的预览背景等），输出 PASS/FAIL 后退出。诊断使用隔离的偏好域，不会改动你的真实设置。 |
-| `--export-icon <路径>` | 使用应用自带的品牌标志渲染器将 1024 × 1024 应用图标输出为 PNG 到指定路径后退出；`scripts/make_icon.sh` 用它生成 `Resources/AppIcon.icns`。 |
-| `--profile <秒数>` | 通过 `proc_pid_rusage` 测量自身稳态 CPU、唤醒次数与物理内存并输出摘要。加 `--settings` 可测量打开设置窗口时的占用，加 `--profile-close-settings` 可在预热后关闭设置窗口。同样使用隔离的偏好域。 |
-| `--render <dir>` | 将设置窗口以英文、中文、深色与浅色外观渲染为 PNG，同时渲染每个预设的悬浮时钟面板以及 12 小时制带日期的样例（`panel-*.png`）后退出。设置 `LUMACLOCK_RENDER_ROOT_HEIGHT=1120` 可生成整页高度的文档截图。 |
-
-```bash
-dist/LumaClock.app/Contents/MacOS/LumaClock --diagnostics
-dist/LumaClock.app/Contents/MacOS/LumaClock --render /tmp/lumaclock-shots
-dist/LumaClock.app/Contents/MacOS/LumaClock --profile 8
-```
+- **默认语言：** 英语。全新安装以及缺少 `language` 字段的偏好文件都会解析为英语。
+- **即时切换：** 「设置 → 通用 → 语言 → English / 简体中文」。界面会由共享的偏好状态立即刷新；原生托盘与快捷菜单文案也会随同一次变更重建。
+- **本地化内容：** 标签页标题与副标题、侧边栏提示、预设名称与描述、字体名称与标签、字重名称、说明文字、对话框、菜单、托盘提示、日期文本（`Dec 21 · Mon` 与 `12月21日 · 周一`）以及辅助功能描述。
+- **新增语言：** 界面文案位于 `src/i18n.ts`，原生菜单与托盘文案位于 `src-tauri/src/tray.rs`，语言枚举位于 `crates/lumaclock-core/src/preferences.rs`（`AppLanguage`）。增加枚举项并补齐对应文案，语言选择器就会自动出现新选项。
 
 ## 数据与隐私
 
 LumaClock 把所有数据保存在本地，不连接任何外部服务。
 
-- **偏好设置：** 以 JSON 形式保存在应用 `UserDefaults` 域（`com.lumaclock.app`）中的 `LumaClock.preferences.v1`（含 `savedStyles` 与 `activeStyleID`）；时钟位置使用 `LumaClock.clockOriginX.v1` / `LumaClock.clockOriginY.v1`，设置窗口位置由系统窗口自动保存。
+- **偏好设置：** 保存在平台数据目录下 `LumaClock/` 中的 `preferences.json`——macOS 为 `~/Library/Application Support/LumaClock/`，Windows 为 `%APPDATA%\LumaClock\`，Linux 为 `~/.local/share/LumaClock/`——包含 `savedStyles`、`activeStyleID` 以及最近使用的颜色与字体。时钟上次的左上角位置保存在同目录的 `window.json` 中。
 - **网络：** 无。没有统计、崩溃上报、账号或更新检查。
 - **权限：** 不申请任何权限。不需要辅助功能、屏幕录制、相机、麦克风或完全磁盘访问权限。
-- **彻底重置：** 退出 LumaClock 后执行 `defaults delete com.lumaclock.app` 可清除偏好与位置记录。应用内的「恢复默认设置」会恢复所有设置，但保留当前语言、已保存的自定义颜色、已保存的样式、最近使用的系统字体与时钟位置。
+- **彻底重置：** 退出 LumaClock 后删除上述数据目录中的 `LumaClock` 文件夹即可。应用内的「恢复默认设置」会恢复所有设置，但保留当前语言、已保存的自定义颜色、已保存的样式、最近使用的系统字体与时钟位置。
 
 ## 项目结构
 
 ```text
 clock/
-├── Package.swift                  # Swift tools 6.0，macOS 14+，零第三方依赖
-├── Sources/
-│   ├── LumaClock/                 # 极薄的 @main AppKit 入口（NSApplication）
-│   └── LumaClockKit/
-│       ├── App/                   # AppDelegate：生命周期、状态栏图标、菜单、深度链接、
-│       │                          # MemoryTrim、StatusItemIcon、BrandIconRenderer
-│       ├── Clock/                 # ClockPanel、ClockCanvasView、ClockPanelController、
-│       │                          # ClockFaceRenderer、ClockFaceView、ClockTicker
-│       ├── Models/                # 偏好设置、预设、时间格式化、缩放几何、
-│       │                          # 已保存样式、预置位置、L10n、字体、颜色、应用信息、
-│       │                          # ClockBrandMark（共享秒表几何）
-│       ├── Settings/              # SwiftUI 设置窗口、实时预览、组件与配色、
-│       │                          # BrandMarkView、SettingsGlyph、DesktopBackdrop
-│       ├── Store/                 # ClockStore（JSON 持久化）、LaunchAtLoginManager
-│       └── Diagnostics/           # --diagnostics 与 --render 自检工具
-├── Tests/LumaClockTests/          # 68 项单元测试
-├── Resources/                     # Info.plist、AppIcon.icns、icon_1024.png
-├── .github/workflows/             # release.yml：CI 测试、arm64 + Intel 构建与 Release
-├── scripts/                       # build_app.sh、make_icon.sh、render_screenshots.sh
-├── docs/                          # icon.png 与渲染截图
+├── crates/
+│   └── lumaclock-core/            # 纯 Rust 模型——不依赖界面与平台
+│       └── src/                   # 偏好设置、预设、已保存样式、色板、颜色、
+│                                  # 字体与字重、时间格式化、预置位置与边缘缩放几何
+│                                  # （16 项单元测试）
+├── src-tauri/                     # Tauri v2 后端（lumaclock_lib）
+│   ├── src/
+│   │   ├── lib.rs                 # 应用装配：插件、窗口、托盘、菜单事件
+│   │   ├── window.rs              # 时钟 / 设置窗口、位置、边缘缩放、玻璃效果、显示器工作区
+│   │   ├── tray.rs                # 托盘图标与原生快捷菜单（英文 / 中文）
+│   │   ├── commands.rs            # IPC 命令与偏好广播
+│   │   ├── store.rs               # ClockPreferences 持久化（preferences.json）
+│   │   ├── state.rs               # AppState：存储、保存的窗口原点、已放置标记
+│   │   ├── fonts.rs               # 本机字体目录（fontdb）与字重
+│   │   └── platform.rs            # 各平台窗口微调（Spaces、不抢焦点等）
+│   ├── capabilities/              # Tauri 权限范围
+│   ├── icons/                     # 应用与托盘图标
+│   ├── Info.plist                 # macOS 上作为菜单栏代理（LSUIElement）
+│   └── tauri.conf.json
+├── src/                           # React 19 + TypeScript 前端（Vite）
+│   ├── ClockView.tsx              # 悬浮时钟窗口：拖动、边缘缩放、菜单
+│   ├── ClockFace.tsx              # 时钟与预览共用的钟面组件
+│   ├── SettingsView.tsx           # 设置外壳、侧边栏与预览背景逻辑
+│   ├── PreviewCard.tsx            # 实时预览与深色 / 浅色切换器
+│   ├── tabs/                      # 外观、字体、时间、通用
+│   ├── components.tsx             # 控件、对话框、取色器、位置网格
+│   ├── clock.ts                   # 格式化、颜色、字体栈与示例状态
+│   ├── i18n.ts                    # 英文与简体中文文案
+│   ├── api.ts / state.tsx / types.ts
+│   └── styles.css                 # 浅色与深色主题
+├── public/icon.png
+├── index.html                     # ?view=clock 与 ?view=settings 入口
+├── docs/                          # 图标与截图
+├── legacy/                        # 原 Swift/AppKit 实现（仅作参考）
+├── .github/workflows/release.yml  # 测试、跨平台构建与 Release
 ├── Makefile
-├── LICENSE                        # MITNC-1.0
-├── README.md                      # 英文文档（默认）
-└── README.zh-CN.md                # 简体中文文档
+├── LICENSE
+├── README.md
+└── README.zh-CN.md
 ```
 
 几个让应用保持小巧、行为可预期的设计决定：
 
-- **库 + 薄可执行文件。** `LumaClockKit` 包含全部逻辑与视图；`LumaClock` 可执行文件是纯 AppKit 的 `@main`，直接启动 `NSApplication` 并挂载 `AppDelegate`——刻意不使用带 `Settings` 场景的 SwiftUI `App`，避免 macOS 在重启时恢复一个空白的系统设置窗口。测试直接导入库。
-- **时钟全部交给 AppKit，SwiftUI 只负责设置界面。** `ClockPanel` 负责无边框、不抢焦点的窗口行为。`ClockFaceNSView` 使用 CoreText 与轻量 Core Animation 图层树绘制表盘（毛玻璃由 `NSVisualEffectView` 提供），悬浮面板与设置页预览通过 `NSViewRepresentable` 共用同一套渲染器。`ClockCanvasView` 在外围叠加 8 个透明缩放手柄，内部拖动调用 `window.performDrag(with:)`。SwiftUI 仅在打开设置窗口时才实例化，因此默认的仅时钟启动保持轻量。
-- **一切都随字号缩放。** 内边距、阴影半径、圆角、日期字号与字距都由 `ClockMetrics` 根据 `preferences.fontSize` 推导。因此拖动边缘只需要围绕对侧锚点缩放面板；`ClockResizeGeometry` 是纯函数并有完整单元测试。
-- **单一数据源。** `ClockStore` 发布唯一的 `ClockPreferences` 值并以 JSON 持久化。预设与已保存样式只修改外观字段；手动修改外观会清除当前预设或当前样式；修改时间、语言与行为会保留预设或样式。
-- **一枚标志，三套渲染。** `ClockBrandMark.geometry(radius:)` 是秒表图案的唯一来源——包括以平滑正弦波加两端衰减包络绘制的波纹线。`BrandIconRenderer` 用它绘制 1024 pt 透明底应用图标，`BrandMarkView` 在 SwiftUI `Canvas` 中绘制设置页预览，`StatusItemIcon` 则填充描边生成 18 pt 菜单栏模板图标。`make_icon.sh` 直接让构建好的应用通过 `--export-icon` 输出图标 PNG，因此 `.icns` 永远不会与界面中的标志脱节。
-- **类型安全的本地化。** `L10n` 是由 `AppLanguage` 构建的普通值类型，运行时不存在缺键查找，所有界面都由同一次 store 变更驱动刷新。
-- **可自检。** `--diagnostics` 与 `--render` 直接驱动真实应用包，因此无需屏幕录制权限，也能在无头环境或 CI 中验证行为并生成文档截图。
+- **纯核心库。** 所有规则——预设、已保存样式、色板、字重解析、时间格式化、预置位置与边缘缩放几何——都放在 `lumaclock-core` 中，不依赖 Tauri 或界面，并配有 16 项单元测试。后端与前端各自镜像同一套规则。
+- **后端单一数据源。** `Store` 持有唯一的 `ClockPreferences` 值，并在每次变更时以 JSON 持久化。每次修改都会向两个窗口广播 `preferences-changed`，重建托盘菜单并更新原生玻璃效果，因此时钟、设置页与托盘始终一致。
+- **两个视图，一份前端产物。** `index.html?view=clock` 渲染悬浮时钟，`index.html?view=settings` 渲染设置页。时钟窗口启动时隐藏；前端测量出自身尺寸后调用 `resize_clock`，后端随即完成定位（已保存的原点或主显示器右上角）、设定尺寸并显示窗口。
+- **关键之处交给原生。** 窗口透明、始终置顶、拖动移动、边缘缩放帧、毛玻璃（macOS vibrancy、Windows Acrylic）、托盘图标与两处原生菜单都由操作系统完成；WebView 只负责绘制钟面与设置界面。
+- **一切都随字号缩放。** 内边距、阴影半径、圆角、日期字号与字距都由 `fontSize` 推导，悬浮时钟与设置页预览共用同一套几何。
+- **类型安全的本地化。** `src/i18n.ts` 根据语言值构建界面文案；`tray.rs` 以同样方式构建原生菜单文案。
+- **自给自足。** 无遥测、无网络请求、无运行时权限；唯一写入的数据就是上述两个 JSON 文件。
 
 ## 开发与测试
 
 ```bash
-make app          # 构建 dist/LumaClock.app（release，ad-hoc 签名）
-make run          # 构建并打开应用
-make test         # 运行 68 项单元测试
-make diagnostics  # 对已构建的应用运行 101 项运行时诊断
-make render       # 重新生成 docs/screenshots 与 docs/icon.png
-make icon         # 重新生成 Resources/AppIcon.icns
-make clean        # 清理 .build（保留 dist/LumaClock.app）
+npm install
+npm run tauri dev      # Vite 开发服务器 + 调试版应用
+npm run build          # tsc --noEmit && vite build → dist-ui/
+npm run tauri build    # 为当前平台构建发布包
+cargo test --manifest-path crates/lumaclock-core/Cargo.toml   # 16 项核心单元测试
 ```
 
-**测试覆盖：** 68 项单元测试覆盖时间格式化（24/12 小时制、正午与午夜、中英文日期、VoiceOver 文本）、边缘缩放几何（锚点、等比缩放、边界钳制、全部 8 个方向的单调性）、预置位置几何（全部九个锚点、精确居中、边距、超大时钟钳制、副屏坐标原点、网格坐标、本地化名称）、偏好设置（默认值、Codable 往返、旧版数据兼容、归一化、字重解析、预设隔离、持久化、重置语义）、预置色板的完整性与唯一性、最近自定义颜色记录（追加、去重、最多 20 个、移除、重置与重启后保留）、RGB / 十六进制输入解析、系统字体目录解析与选择/持久化、最近系统字体记录（记录、去重、最多 20 个、移除、旧版解码、重置后保留）、已保存样式（保存当前外观、切换预设后切回、手动编辑清除选中、原地更新、重命名/删除/12 个上限、归一化与失效 ID 清理、旧版解码、重置后保留、预览样本与背景）、品牌资产（菜单栏模板图标像素、应用图标渐变配色与 PNG 签名、共享秒表几何边界、侧边栏图标边界、跟随系统的预览背景、`.canJoinAllApplications` 面板行为）、计时器重绘门控与整点边界对齐、表盘场景的等比缩放以及本地化文案。101 项运行时诊断检查真实窗口的样式掩码、窗口层级、Collection Behavior、透明度、焦点行为、面板内无按钮、默认紧凑尺寸、字号变化后的布局更新、AppKit 表盘图层、每秒与每分钟计时节奏、全部九个预置位置及当前锚点跟踪与当前显示器定位、可见边缘命中区、无需点击的悬停光标跟踪、真实鼠标事件缩放、所有缩放锚点、最小尺寸钳制、锁定/解锁手柄状态、位置重置、默认英语、中文实时切换、窗口标题更新、最近颜色记录、颜色移除、系统字体选择、最近字体记忆与移除、已保存样式（保存、字段捕获、取消预设、完整还原与位置还原、快捷菜单列出、重命名、原地更新、应用后编辑、删除、重置后保留）、自定义菜单栏图标、跟随系统的预览背景、唯一的真实设置窗口、预览计时器生命周期与控制器释放以及重置语义。
+| Make 目标 | 作用 |
+| --- | --- |
+| `make app` | 构建 macOS 发布版应用包并做 ad-hoc 签名 |
+| `make run` | 构建并打开 macOS 应用包 |
+| `make dev` | 以开发模式运行 |
+| `make test` | Rust 核心单元测试 + 前端类型检查 / 构建 |
+| `make clean` | 删除 `dist-ui/` 与 `src-tauri/target/` |
 
-两套检查均在 macOS 27.3、Xcode 27.3 / Swift 6.4.4 下通过（`swift test`：68 项测试，0 失败；`--diagnostics`：101 项检查全部通过）。
+**测试覆盖：** 16 项 Rust 单元测试覆盖时间格式化（24/12 小时制、正午与午夜、中英文日期）、边缘缩放几何（锚点、等比缩放、边界钳制、全部 8 个方向的单调性）、预置位置几何（全部九个锚点、精确居中、边距、超大时钟钳制、副屏坐标原点、网格坐标、本地化名称）、偏好设置（默认值、往返序列化、旧版数据兼容、归一化、字重解析、预设隔离、重置语义）、预置色板的完整性与唯一性、最近自定义颜色记录（追加、去重、最多 20 个、移除）、RGB / 十六进制输入解析、字体与字重解析、已保存样式（保存当前外观、切换预设后切回、手动编辑清除选中、原地更新、重命名/删除/12 个上限、归一化与失效 ID 清理、重置后保留）以及本地化文案。前端在每次 CI 中都会通过 `tsc --noEmit` 类型检查并由 Vite 构建。
 
-**持续集成与发布：** [`.github/workflows/release.yml`](.github/workflows/release.yml) 会在每次推送到 `main`、推送 `v*` 标签、提交 Pull Request 以及手动触发时运行。它会在 `macos-15`（arm64）与 `macos-15-intel`（x86_64）两种运行器上分别执行单元测试并构建应用，其中运行时诊断在 Apple Silicon 运行器上执行（Intel 运行器虚拟机缺少可用的 Metal 设备，无法进行 AppKit / SwiftUI 渲染），再用 `ditto` 打包，然后：
+**持续集成与发布：** [`.github/workflows/release.yml`](.github/workflows/release.yml) 会在每次推送到 `main`、推送 `v*` 标签、提交 Pull Request 以及手动触发时运行。测试任务在 Ubuntu 上运行核心单元测试与前端构建；随后构建矩阵分别在 `macos-15`（arm64）、`macos-15-intel`（x86_64）、`windows-latest`（x64，NSIS 安装包）与 `ubuntu-22.04`（x64，AppImage 与 `.deb`）上产出安装包，然后：
 
-- 推送到 `main`（或手动触发）会创建或更新滚动的 **Nightly** 预发布版本，附带两个架构的压缩包；
-- 推送形如 `v1.0.0` 的版本标签会发布以该标签命名的 GitHub Release，把标签版本号写入应用包内的 `Info.plist`（设置页会显示正式版本号，构建号为工作流运行编号），并附上两个压缩包与 `SHA256SUMS.txt`。
+- 推送到 `main`（或手动触发）会创建或更新滚动的 **Nightly** 预发布版本，附带所有平台的安装包；
+- 推送形如 `v1.0.0` 的版本标签会发布以该标签命名的 GitHub Release，把标签版本号合并进本次构建的 Tauri 配置（各平台都会显示正式版本号），并附上全部安装包与 `SHA256SUMS.txt`。
 
 ```bash
 git tag v1.0.0
 git push origin v1.0.0   # 自动构建并发布 Release
 ```
 
-Pull Request 只运行相同的测试与构建，不会发布任何内容。发布任务使用内置的 `GITHUB_TOKEN`（`contents: write` 权限），无需配置额外密钥。以后如需发布经过公证的版本，可以在 `scripts/build_app.sh` 之后加入 Developer ID 签名与 `xcrun notarytool` 步骤；现有打包流程使用 `ditto`，会完整保留应用包结构。
+Pull Request 只运行相同的测试与构建，不会发布任何内容。发布任务使用内置的 `GITHUB_TOKEN`（`contents: write` 权限），无需配置额外密钥。以后如需发布经过公证的 macOS 版本，可以在应用包构建完成后加入 Developer ID 签名与 `xcrun notarytool` 步骤；现有打包流程使用 `ditto`，会完整保留应用包结构。
+
+> 原生的 Swift/AppKit 实现（v1.0.0）保留在 [`legacy/`](legacy/) 目录中仅作参考，不再参与构建与发布。
 
 ## 贡献
 
 欢迎提交 Issue 与 Pull Request。以下约定有助于项目保持一致：
 
-1. 提交 PR 前先运行 `make test` 与 `make diagnostics`。
-2. 新增界面文案时，请同时在 `Sources/LumaClockKit/Models/L10n.swift` 中补充英文与简体中文。
-3. 保持面板无边框、不抢焦点、没有按钮；窗口层级相关功能放在 `ClockPanel` / `ClockCanvasView` 中。
-4. 运行时保持零第三方依赖、零网络访问。
-5. 视觉改动请用 `make render` 重新生成截图，并附在 PR 中。
-6. 保持 PR 聚焦、便于审阅；小而清晰的改动会更快合并。
+1. 提交 PR 前先运行 `make test`（或 `cargo test --manifest-path crates/lumaclock-core/Cargo.toml` 与 `npm run build`）。
+2. 新增界面文案时，请同时在 `src/i18n.ts` 中补充英文与简体中文，并在 `src-tauri/src/tray.rs` 中补充原生菜单文案。
+3. 保持时钟窗口无边框、透明、始终置顶且没有多余装饰；窗口层级相关功能放在 `src-tauri/src/window.rs` / `platform.rs` 中。
+4. 保持运行时离线、无遥测。
+5. 保持 PR 聚焦、便于审阅；小而清晰的改动会更快合并。
 
 提交贡献即表示你同意该贡献以与本项目相同的 MITNC-1.0 条款授权，并确认你有权提交它。
 
@@ -296,7 +316,7 @@ LumaClock 采用 **MIT + NO CLAUDE License（MITNC-1.0）** 发布，SPDX 标识
 
 > **说明：** MITNC-1.0 属于 **source-available（源码可用）** 许可证，而不是 OSI 认证的开源许可证，因为开源定义（OSD 第 5 条）禁止针对特定个人或组织的限制。它由 MIT 许可证衍生而来。以上仅为摘要，不构成法律意见；如有需要请阅读[完整许可证](LICENSE)或咨询专业律师。如果你 fork 本项目，请将 `LICENSE` 中的版权行替换为你自己的名字或组织。
 
-LumaClock 不捆绑任何第三方代码或字体；提供的字体均为 macOS 系统自带字体。LumaClock 是独立项目，与 Apple Inc. 无关联。macOS 是 Apple Inc. 的商标。
+LumaClock 使用开源软件构建——Tauri、React、Vite 及其依赖（见 `package.json` 与 `Cargo.lock`）。提供的字体均为操作系统自带字体。LumaClock 是独立项目，与 Apple Inc. 或 Microsoft Corporation 无关联；macOS 与 Windows 分别是其各自所有者的商标，Linux 是 Linus Torvalds 的注册商标。
 
 ---
 

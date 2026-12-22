@@ -1,33 +1,27 @@
-APP_NAME := LumaClock
-APP := dist/$(APP_NAME).app
+APP := src-tauri/target/release/bundle/macos/LumaClock.app
 
-.PHONY: app run test diagnostics render icon clean
+.PHONY: app run dev build test clean
 
-## Build dist/LumaClock.app (release, ad-hoc signed)
+## Build the release app bundle for the current platform (macOS: ad-hoc signed)
 app:
-	./scripts/build_app.sh
+	npm run tauri:build -- --bundles app
+	@if [ "$$(uname)" = "Darwin" ] && command -v codesign >/dev/null 2>&1; then \
+		codesign --force --deep --sign - "$(APP)" && codesign --verify --deep --strict "$(APP)"; \
+	fi
 
-## Build and launch the app
+## Build and launch the macOS app bundle
 run: app
 	open "$(APP)"
 
-## Run the unit test suite
+## Run the app in development mode (Vite dev server + debug binary)
+dev:
+	npm run tauri:dev
+
+## Run the Rust core unit tests and the frontend type-check/build
 test:
-	swift test --disable-sandbox
+	cargo test --manifest-path crates/lumaclock-core/Cargo.toml
+	npm run build
 
-## Run the 101 runtime diagnostics (window flags, hover cursors, resizing, positions, saved styles, persistence, i18n, brand, performance)
-diagnostics: app
-	"$(APP)/Contents/MacOS/$(APP_NAME)" --diagnostics
-
-## Regenerate documentation screenshots into docs/screenshots
-render: app
-	./scripts/render_screenshots.sh
-
-## Regenerate Resources/AppIcon.icns from the app's brand-mark renderer
-icon:
-	./scripts/make_icon.sh
-
-## Remove build artifacts (keeps dist/LumaClock.app)
+## Remove frontend and Rust build artifacts
 clean:
-	swift package clean
-	rm -rf .build
+	rm -rf dist-ui src-tauri/target

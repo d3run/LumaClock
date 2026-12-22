@@ -10,11 +10,10 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-red.svg" alt="License: MITNC-1.0" /></a>
-  <img src="https://img.shields.io/badge/Platform-macOS%2014%2B-black.svg" alt="Platform: macOS 14+" />
-  <img src="https://img.shields.io/badge/Swift-6.0-orange.svg" alt="Swift 6.0" />
-  <img src="https://img.shields.io/badge/Dependencies-none-brightgreen.svg" alt="Dependencies: none" />
-  <img src="https://img.shields.io/badge/Tests-68%20passing-brightgreen.svg" alt="Tests: 68 passing" />
-  <img src="https://img.shields.io/badge/Runtime%20checks-101%20passing-blue.svg" alt="Runtime checks: 101 passing" />
+  <img src="https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20Linux-black.svg" alt="Platform: macOS, Windows, Linux" />
+  <img src="https://img.shields.io/badge/Tauri-2-24C8DB.svg" alt="Tauri 2" />
+  <img src="https://img.shields.io/badge/Rust%20core-16%20tests%20passing-brightgreen.svg" alt="Rust core: 16 tests passing" />
+  <img src="https://img.shields.io/badge/UI-React%2019%20%2B%20TypeScript-3178C6.svg" alt="UI: React 19 + TypeScript" />
 </p>
 
 <p align="center">
@@ -23,7 +22,9 @@
 
 ---
 
-LumaClock is a native macOS menu-bar utility that puts a calm, borderless `HH:mm:ss` clock on your desktop. It has no title bar, no window buttons and no chrome — just time. Drag it anywhere, pull any edge or corner to resize it, and it stays above every window and across every Space, including other apps' full-screen Spaces. Six curated presets, a full set of color, background, typography and timing controls, and your own saved styles make it feel like yours, while a typed localization layer keeps the whole interface in English or Simplified Chinese.
+LumaClock puts a calm, borderless `HH:mm:ss` clock on your desktop. It has no title bar, no window buttons and no chrome — just time. Drag it anywhere, pull any edge or corner to resize it, and keep it above every window. Six curated presets, a full set of color, background, typography and timing controls, and your own saved styles make it feel like yours, while a localization layer keeps the whole interface in English or Simplified Chinese.
+
+It is a cross-platform desktop app built with [Tauri v2](https://v2.tauri.app): a Rust backend (`lumaclock-core` + `src-tauri`) and a React 19 + TypeScript interface rendered in the system webview on **macOS 14+**, **Windows 10/11** and **Linux**.
 
 <p align="center">
   <img src="docs/screenshots/en-appearance-dark.jpg" width="760" alt="LumaClock Appearance settings — dark mode, Mist preset" />
@@ -31,47 +32,59 @@ LumaClock is a native macOS menu-bar utility that puts a calm, borderless `HH:mm
 
 ## Download
 
-Prebuilt, ad-hoc signed releases live on the [Releases](../../releases) page. Every push to `main` refreshes the rolling **Nightly** pre-release, and pushing a `v*` tag publishes a versioned release:
+Prebuilt releases live on the [Releases](../../releases) page. Every push to `main` refreshes the rolling **Nightly** pre-release, and pushing a `v*` tag publishes a versioned release:
 
-| Mac | Asset |
+| Platform | Asset |
 | --- | --- |
-| Apple Silicon (M1–M4) | `LumaClock-<version>-macOS-arm64.zip` |
-| Intel | `LumaClock-<version>-macOS-x86_64.zip` |
+| macOS (Apple Silicon) | `LumaClock-<version>-macOS-arm64.zip` |
+| macOS (Intel) | `LumaClock-<version>-macOS-x86_64.zip` |
+| Windows (x64) | `LumaClock-<version>-Windows-x64-setup.exe` |
+| Linux (x64) | `LumaClock-<version>-Linux-x86_64.AppImage` · `LumaClock-<version>-Linux-x86_64.deb` |
 
-1. Unzip the archive and move `LumaClock.app` into **Applications**.
-2. The build is ad-hoc signed (not notarized), so on first launch right-click the app and choose **Open** — or run:
-   ```bash
-   xattr -dr com.apple.quarantine /Applications/LumaClock.app
-   ```
-3. Click the stopwatch icon in the menu bar to open Settings; the clock appears in the top-right corner of your main screen.
+**macOS** — unzip and move `LumaClock.app` into **Applications**. The build is ad-hoc signed (not notarized), so on first launch right-click the app and choose **Open** — or run:
 
-Releases are built by GitHub Actions on macOS 15 (Apple Silicon) and macOS 15 Intel runners — see [`.github/workflows/release.yml`](.github/workflows/release.yml). Each build runs the unit tests and the runtime diagnostics before it is packaged, and `SHA256SUMS.txt` is attached to every release.
+```bash
+xattr -dr com.apple.quarantine /Applications/LumaClock.app
+```
+
+**Windows** — run the installer. If SmartScreen warns about an unknown publisher, choose **More info → Run anyway**.
+
+**Linux** — make the AppImage executable and run it, or install the `.deb`:
+
+```bash
+chmod +x LumaClock-*.AppImage && ./LumaClock-*.AppImage
+sudo apt install ./LumaClock-*.deb
+```
+
+Click the LumaClock icon in the menu bar / system tray to open Settings; the clock appears in the top-right corner of your main screen.
+
+Releases are built by GitHub Actions on macOS 15 (Apple Silicon), macOS 15 Intel, Windows and Ubuntu 22.04 runners — see [`.github/workflows/release.yml`](.github/workflows/release.yml). Every run executes the Rust core unit tests and the frontend type-check/build before packaging, and `SHA256SUMS.txt` is attached to every release.
 
 ## Why LumaClock?
 
-**Always on top — full-screen apps included.** The clock is a `.statusBar`-level `NSPanel` with `.canJoinAllSpaces`, `.canJoinAllApplications`, `.fullScreenAuxiliary`, `.stationary` and `.ignoresCycle`. It follows you across Spaces, refuses to hide when another app goes full-screen, never shows up in window cycling, and — because it joins other apps' sets — is not swept away by Mission Control's three-finger Space swipes; if the Space does change, the panel re-asserts itself as soon as the transition settles.
+**Always on top — full-screen apps included.** The clock is a borderless, transparent, always-on-top window with no title bar, no window buttons and no taskbar or Dock entry. On macOS it joins every Space, stays visible beside full-screen apps and never appears in window cycling (`canJoinAllSpaces`, `fullScreenAuxiliary`, `stationary`, `ignoresCycle`, `hidesOnDeactivate = false`). On Windows it is a non-activating tool window (`WS_EX_TOOLWINDOW`, `WS_EX_NOACTIVATE`), so clicking it never pulls focus from your work. On Linux it is a taskbar-free, always-on-top window.
 
-**Nothing between you and the time.** The panel is borderless, non-activating and button-free — there is not a single `NSButton` in its hierarchy. Clicking the clock never steals keyboard focus from the app you are working in, and it never takes a Dock icon.
+**Nothing between you and the time.** The clock window is created hidden and only appears once the interface has measured its natural size and reported it to the backend — so placement, sizing and first paint happen together, with no flash at the wrong size. The Settings window is a separate window, created on demand when you first open it.
 
-**Drag to move. Drag an edge to resize.** Hold the clock face to move it anywhere; eight invisible grab zones along the four edges and four corners overlap the visible pill border and scale it proportionally from 14 pt to 160 pt around the opposite anchor. Cursors update the moment the pointer reaches the border — no click needed — switching to the matching resize arrow, and the open hand over the face; the size is clamped so the clock stays on screen, and the new font size is remembered.
+**Drag to move. Drag an edge to resize.** Hold the clock face to move it anywhere (the cursor becomes a grab hand and the window uses the OS-native drag); eight invisible grab zones along the four edges and four corners overlap the visible pill border and scale it proportionally from 14 pt to 160 pt around the opposite anchor. Cursors update the moment the pointer reaches the border — no click needed — switching to the matching resize arrow. The size is clamped so the clock stays on screen, and the new font size is remembered.
 
-**Nine preset spots on whichever display it is on.** **Settings → General → Position** shows a 3 × 3 miniature of the screen — four corners, four edge midpoints and the centre — and clicking a cell moves the clock there, with the current spot highlighted. With multiple displays the clock moves within the display it currently occupies, and the caption names that display; the quick menu offers the same nine spots under **Move to Position**. Dragging still overrides everything, and `lumaclock://reset-position` returns to the top-right spot of the current display.
+**Nine preset spots on whichever display it is on.** **Settings → General → Position** shows a 3 × 3 miniature of the screen — four corners, four edge midpoints and the centre — and clicking a cell moves the clock there, with the current spot highlighted. With multiple displays the clock moves within the display it currently occupies, and the caption names that display; the quick menu offers the same nine spots under **Move to Position**. Dragging still overrides everything. The position is saved across launches and clamped back into the usable area if a display disappears.
 
-**Six curated looks, endless custom ones.** Start with Mist, Minimal, Amber, Neon, Paper or Ink, then tune text color (22 everyday swatches), background style (transparent, frosted glass or solid), fill color (18 swatches), tint strength, opacity, corner radius, drop shadow and glow. The custom picker accepts any color, and clicking the hex value opens an RGB / hex editor for exact 0–255 channels. Custom colors are appended after the built-in swatches (up to 20 most recent per row) so they are one click away next time — right-click a saved swatch to remove it. Any manual tweak marks the look as *Custom*; timing and behaviour changes keep your active preset.
+**Six curated looks, endless custom ones.** Start with Mist, Minimal, Amber, Neon, Paper or Ink, then tune text color (22 everyday swatches), background style (transparent, glass or solid), fill color (18 swatches), tint strength, opacity, corner radius, drop shadow and glow. The custom picker accepts any color, and clicking the hex value opens an RGB / hex editor for exact 0–255 channels. Custom colors are appended after the built-in swatches (up to 20 most recent per row) so they are one click away next time — right-click a saved swatch to remove it. Any manual tweak marks the look as *Custom*; timing and behaviour changes keep your active preset.
 
 **Save any look as your own style.** Once you have dragged the clock somewhere you like and dialed in a color, typeface, size, background and glow, click **Save Current as Style** in **Appearance → My Styles** and give it a name. LumaClock snapshots the whole look — colors, typeface (including a chosen system font), weight, size, tracking, background style and fill, tint strength, corner radius, shadow, glow and the clock's on-screen position. Saved styles appear as preview cards right under the curated presets: click one to switch straight back after trying another preset, right-click to update it with the current look, rename or delete it, and the same list is available from the quick menu's **Appearance Presets** submenu. Up to 12 styles are kept, oldest dropped first, and they survive **Reset to Defaults**.
 
-**Typography with taste.** Eight curated typefaces with live samples — System Rounded, System Sans, System Mono, Avenir Next, DIN Alternate, Futura, Georgia and Didot — plus **System Font**, which opens a searchable picker over every font family installed on your Mac with live `19:22` samples. Up to 20 recently used system fonts are remembered as chips below the picker, so switching back is one click; right-click a chip to remove it. Weights adapt to the faces each family actually ships with (including any system font), and size and tracking are one slider away.
+**Typography with taste.** Eight curated typefaces with live samples — System Rounded, System Sans, System Mono, Avenir Next, DIN Alternate, Futura, Georgia and Didot — plus **System Font**, which opens a searchable picker over every font family installed on your machine (enumerated with `fontdb`) with live `19:22` samples. Up to 20 recently used system fonts are remembered as chips below the picker, so switching back is one click; right-click a chip to remove it. Weights adapt to the faces each family actually ships with (including any system font), and size and tracking are one slider away.
 
-**浮光 — light that flows.** The name LumaClock is rendered as "floating light": the app icon, the Settings preview and the menu bar glyph all share one open-dial stopwatch mark with hooked flow tails and five rippling, water-like flow lines that fill the opening — three longer middle lines flanked by two shorter outer lines, mirrored and centred evenly within the opening — drawn in a violet-to-cyan gradient on a transparent background — no card, no squircle — that reads like time streaming past. The menu bar uses a crisp 18 pt template of the same mark, and each Settings sidebar tab gets its own line-art glyph in the same style — a sunrise over water for Appearance, a drawn "A" for Typography, a flowing stopwatch for Time and three sliders for General.
+**浮光 — light that flows.** The name LumaClock is rendered as "floating light": the app icon, the Settings preview and the tray glyph all share one open-dial stopwatch mark with hooked flow tails and five rippling, water-like flow lines that fill the opening — three longer middle lines flanked by two shorter outer lines, mirrored and centred evenly within the opening — drawn in a violet-to-cyan gradient on a transparent background — no card, no squircle — that reads like time streaming past. Each Settings sidebar tab gets its own line-art glyph in the same style — a sunrise over water for Appearance, a drawn "A" for Typography, a flowing stopwatch for Time and three sliders for General.
 
-**Your system look, respected from the first frame.** The Appearance preview's Dark / Light switcher starts on whatever your Mac is currently using and follows system appearance changes live, until you pick a side yourself.
+**Your system look, respected from the first frame.** The Appearance preview's Dark / Light switcher starts on whatever your system is currently using and follows system appearance changes live, until you pick a side yourself.
 
 **Time your way.** 24-hour or 12-hour, seconds on or off, a blinking colon, a date line and a weekday. Date text and accessibility labels follow the interface language, and the clock window reflows automatically around whatever you show.
 
-**English by default. 简体中文 built in.** Fresh installs start in English. Switch to Simplified Chinese in **Settings → General → Language** and the change is instant — sidebar, controls, menus, status tooltip, window title, date strings and VoiceOver labels all update without a relaunch.
+**English by default. 简体中文 built in.** Fresh installs start in English. Switch to Simplified Chinese in **Settings → General → Language** and the change is instant — sidebar, controls, native tray and quick menus, tray tooltip, window titles, date strings and accessibility labels all update without a relaunch.
 
-**Quiet on resources and permissions.** The floating clock face is drawn directly with CoreText and Core Animation layers rather than SwiftUI, so a clock-only launch never builds a SwiftUI view tree and sits around **0.01% CPU and ~16–17 MB** of physical footprint on the test machine (peak ~19 MB). A single ticker aligned to wall-clock boundaries drives it: once per second while seconds or the colon blink are visible, and a 60-second cadence (one wakeup per minute) when seconds are hidden and the colon blink is off. Ticks whose visible output is unchanged are skipped, time formatting runs once per tick through an integer fast path, and the ticker pauses while the display is asleep or the app is hidden. Typography metrics are cached between ticks. The settings window, its preview ticker and the login-item manager are created lazily on first use and released when Settings closes, with caches trimmed on close. With Settings open the app uses about 0.01% CPU and ~42 MB; macOS keeps SwiftUI and AppKit caches resident after Settings has been opened once, so the footprint settles near 40 MB until the next launch. No network access, no analytics, no accounts, no accessibility or screen-recording permissions, and zero third-party dependencies.
+**Quiet and local.** No network access, no analytics, no accounts, no special permissions. A single ticker aligned to wall-clock boundaries drives the face: once per second while seconds or the colon blink are visible, and once per minute when seconds are hidden and the blink is off. Ticks whose visible output is unchanged are skipped, and the ticker pauses while the window is hidden. The clock face is a small React component shared with the Settings preview; the Settings window is created lazily on first open and hidden rather than destroyed when closed, so reopening is instant. Native frosted glass comes from the OS (macOS vibrancy, Windows Acrylic); on Linux the glass background uses the translucent fill without native blur.
 
 ## Style presets
 
@@ -86,43 +99,62 @@ Releases are built by GitHub Actions on macOS 15 (Apple Silicon) and macOS 15 In
 
 ## Requirements
 
-- **macOS 14 Sonoma or later** — developed and verified on macOS 27.3.
-- **Xcode 16 or later** with a Swift 6 toolchain — built with Xcode 27.3 and Swift 6.4.4.
-- A Mac with Apple Silicon or Intel processor. The build script targets the architecture of the Mac it runs on.
-- No Homebrew, CocoaPods, npm or other package manager is required. Everything builds with the Swift toolchain that ships with Xcode.
+- **macOS 14 Sonoma or later** (Apple Silicon or Intel) with the Xcode Command Line Tools.
+- **Windows 10 or 11 (x64)** with the Microsoft Edge WebView2 runtime — preinstalled on Windows 11 and current Windows 10.
+- **Linux (x64)** with WebKitGTK 4.1 and an AppIndicator-compatible tray host (GNOME needs the AppIndicator extension). On Debian/Ubuntu:
+
+  ```bash
+  sudo apt install libwebkit2gtk-4.1-0 libayatana-appindicator3-1 librsvg2-2
+  ```
+
+- **Building from source:** Node.js 20.19+ (22 LTS recommended), npm and a current stable Rust toolchain. On Debian/Ubuntu also install the build packages:
+
+  ```bash
+  sudo apt install build-essential curl wget file libssl-dev libxdo-dev \
+    libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+  ```
 
 ## Quick start
 
 ```bash
 git clone <repository-url> LumaClock
 cd LumaClock
+npm install
 
-# Build dist/LumaClock.app (release, ad-hoc signed for local use)
-make app
+# Run in development (Vite dev server on 127.0.0.1:1420 + debug app)
+npm run tauri dev
 
-# Launch it
-open dist/LumaClock.app
+# Build release bundles for the current platform
+npm run tauri build
 ```
 
-Or simply run `make run` to build and open the app. On first launch a small stopwatch icon appears in the menu bar and the floating clock settles in the top-right corner of your main screen.
+On macOS you can also use the Makefile:
 
-> **Signing:** local builds are ad-hoc signed (`codesign --sign -`), which is enough to run on your Mac and gives the bundle a stable identity for URL schemes and saved state. For distribution outside your machine, sign with a Developer ID certificate and notarize the app.
+```bash
+make app     # build src-tauri/target/release/bundle/macos/LumaClock.app (ad-hoc signed)
+make run     # build and open it
+make test    # Rust core unit tests + frontend type-check/build
+```
+
+On first launch a small icon appears in the menu bar / system tray and the floating clock settles in the top-right corner of your main screen.
+
+> **Signing:** local macOS builds are ad-hoc signed, which is enough to run on your own Mac. For distribution outside your machine, sign with a Developer ID certificate and notarize the app; on Windows, sign the installer to avoid SmartScreen warnings.
 
 ## How to use
 
 | Action | Gesture |
 | --- | --- |
-| **Move the clock** | Drag the clock face. The cursor becomes an open hand over the clock. |
+| **Move the clock** | Drag the clock face. The cursor becomes a grab hand over the clock. |
 | **Resize the clock** | Hover any edge or corner — the cursor turns into the matching resize arrow immediately — then drag. Font size scales proportionally between 14 pt and 160 pt. |
-| **Quick menu** | Right-click (or Control-click) the clock, or right-click the menu-bar icon. |
-| **Open Settings** | Left-click the menu-bar icon, choose **Open Settings…** from the quick menu, or press `⌘,` while Settings is focused. |
-| **Close Settings** | Click the red close button or press `⌘W`. LumaClock keeps running. |
+| **Quick menu** | Right-click (or Control-click) the clock, or right-click the menu-bar / tray icon. |
+| **Open Settings** | Left-click the menu-bar / tray icon, choose **Open Settings…** from the quick menu, or launch LumaClock again (single instance). |
+| **Close Settings** | Click the close button or press `⌘W` / `Alt+F4`. LumaClock keeps running. |
 | **Lock position** | Settings → General → Lock position, or the quick menu. Moving and resizing are disabled; right-clicking still opens the menu so you can unlock it. |
 | **Move to a preset spot** | Quick menu → Move to Position → pick one of nine spots, or click a cell in Settings → General → Position. The clock moves within the display it currently occupies. |
 | **Save and recall a look** | Settings → Appearance → My Styles → **Save Current as Style**, or right-click the clock → Appearance Presets → pick a saved style. Right-click a saved style card to update it with the current look, rename or delete it. |
-| **Quit** | Quick menu → Quit LumaClock, or `⌘Q` while Settings is focused. |
+| **Quit** | Quick menu → Quit LumaClock. |
 
-LumaClock runs as a menu-bar-only agent (`LSUIElement`), so it has no Dock icon and does not appear in `⌘Tab`. Closing the Settings window never quits the app. The clock is clamped to the usable area of a screen so it cannot get lost under the menu bar or Dock, and its position is remembered across launches and display changes.
+On macOS LumaClock runs as a menu-bar-only agent (`LSUIElement`), so it has no Dock icon and does not appear in `⌘Tab`; on Windows and Linux it lives in the system tray and the clock stays out of the taskbar. Closing the Settings window never quits the app. The clock is clamped to the usable area of a screen so it cannot get lost under the menu bar or taskbar, and its position is remembered across launches.
 
 ## Screenshots
 
@@ -134,7 +166,7 @@ LumaClock runs as a menu-bar-only agent (`LSUIElement`), so it has no Dock icon 
 | **Ink preset on a light desktop (light UI)** | **Neon preset (dark UI)** |
 | ![Ink preset, light mode](docs/screenshots/en-appearance-light.jpg) | ![Neon preset, dark mode](docs/screenshots/en-appearance-neon.jpg) |
 
-Screenshots are rendered from the real app with its built-in `--render` mode. Chinese-language screenshots are in the [Chinese README](README.zh-CN.md).
+Screenshots are rendered from the built React frontend. Chinese-language screenshots are in the [Chinese README](README.zh-CN.md).
 
 ## Settings reference
 
@@ -152,135 +184,124 @@ A few behaviours worth knowing:
 - **Custom colors:** picking a color with the custom picker — or typing exact values in the RGB / hex editor opened from the hex label — appends it after the built-in swatches of the same row (text and fill have separate histories). Built-in swatches are never removed, re-picking a saved color moves it to the end, and only the 20 most recent custom colors are kept per row. Right-click any saved custom swatch and choose **Remove Color** to delete it; the clock's current color is left untouched.
 - **Recent system fonts:** choosing a font from **System Font** records it in a *Recently Used* strip below the picker (newest kept, duplicates moved to the end, at most 20). Click a chip to switch back, right-click and choose **Remove from Recently Used** to forget it — the active font is never changed by a removal.
 - **Reset to Defaults:** restores the Mist preset and every timing/behaviour value, but keeps your chosen language, saved custom colors, saved styles, recent system fonts and the clock's current position.
-- **Launch at login:** uses `SMAppService.mainApp`. Move LumaClock into `/Applications` before enabling it for the most reliable login item. If macOS requires approval, Settings shows a button that opens **System Settings → General → Login Items**; registration errors are reported inline.
-- **Full-screen behaviour:** the clock stays above normal windows and full-screen Spaces, joins other apps' window sets so three-finger Space swipes do not sweep it away, and is re-asserted after the active Space settles. It is clamped to the visible screen frame, so it will not cover the menu bar in normal use.
+- **Launch at login:** uses the platform's login-item mechanism (a LaunchAgent on macOS, the Run key on Windows, an XDG autostart entry on Linux). Move LumaClock into `/Applications` before enabling it on macOS for the most reliable login item.
+- **Full-screen behaviour:** on macOS the clock stays above normal windows and full-screen Spaces, joins other apps' window sets so three-finger Space swipes do not sweep it away, and is clamped to the visible screen frame so it will not cover the menu bar in normal use. On Windows and Linux it is a borderless always-on-top window kept inside the screen's work area.
 
 ## Language & localization
 
-- **Default:** English. New installs, fresh preference domains and legacy saved settings without a language field all resolve to English.
-- **Switch live:** Settings → General → Language → English / 简体中文. Every SwiftUI surface updates immediately from `ClockStore`; AppKit-owned strings (main menu, quick menu, status tooltip, Settings window title) are rebuilt through `AppDelegate.applyLanguage(_:)`.
-- **Localized content:** tab titles and subtitles, sidebar hints, preset names and blurbs, typeface names and taglines, weight names, helper text, dialogs, menus, date text (`Dec 21 · Mon` vs `12月21日 · 周一`) and VoiceOver descriptions.
-- **Adding a language:** copy lives in one typed value type, `Sources/LumaClockKit/Models/L10n.swift`. Add a case to `AppLanguage`, add its strings to `L10n`, and the new option appears in the Language picker automatically.
-
-## Deep links & command line
-
-LumaClock registers the `lumaclock://` URL scheme:
-
-| Link | Effect |
-| --- | --- |
-| `lumaclock://settings` | Opens the Settings window. |
-| `lumaclock://preset/<id>` | Applies a preset: `mist`, `minimal`, `amber`, `neon`, `paper` or `ink`. |
-| `lumaclock://reset-position` | Moves the clock back to the top-right spot of the display it currently occupies. |
-
-```bash
-open "lumaclock://preset/neon"
-open "lumaclock://settings"
-```
-
-The app binary also accepts flags for automation and QA:
-
-| Flag | Effect |
-| --- | --- |
-| `--settings` | Opens Settings at launch. |
-| `--tab appearance\|typography\|time\|general` | Selects the initial settings tab. |
-| `--diagnostics` | Runs 101 runtime checks (window flags, layout, settings window identity, preview-ticker lifecycle and controller release, AppKit face layers, ticker cadence, all nine preset positions and current-display targeting, visible-border hit zones, hover cursor tracking, real mouse-event resizing, locking, language switching, recent color history and removal, system font selection and recent-font memory, saved styles (save, capture, preset deselect, apply, position restore, quick-menu listing, rename, update in place, delete, reset survival), custom menu bar icon, system-matching preview backdrop), prints PASS/FAIL lines, and exits. Uses an isolated preference domain so your real settings are untouched. |
-| `--export-icon <path>` | Renders the 1024 × 1024 app icon with the app's own brand-mark renderer to `<path>` (PNG) and exits. Used by `scripts/make_icon.sh` to produce `Resources/AppIcon.icns`. |
-| `--profile <seconds>` | Measures its own steady-state CPU, wakeups and physical footprint via `proc_pid_rusage` and prints a summary. Add `--settings` to profile with the settings window open, or `--profile-close-settings` to close it during warm-up. Uses an isolated preference domain. |
-| `--render <dir>` | Renders the settings window in English, Chinese, dark and light appearances, plus the floating panel face for every preset and 12-hour/date samples (`panel-*.png`), then exits. Set `LUMACLOCK_RENDER_ROOT_HEIGHT=1120` for full-height documentation captures. |
-
-```bash
-dist/LumaClock.app/Contents/MacOS/LumaClock --diagnostics
-dist/LumaClock.app/Contents/MacOS/LumaClock --render /tmp/lumaclock-shots
-dist/LumaClock.app/Contents/MacOS/LumaClock --profile 8
-```
+- **Default:** English. New installs and preference files without a language field resolve to English.
+- **Switch live:** Settings → General → Language → English / 简体中文. The UI updates immediately from the shared preferences state; native tray and quick-menu labels are rebuilt from the same change.
+- **Localized content:** tab titles and subtitles, sidebar hints, preset names and blurbs, typeface names and taglines, weight names, helper text, dialogs, menus, tray tooltip, date text (`Dec 21 · Mon` vs `12月21日 · 周一`) and accessibility labels.
+- **Adding a language:** UI copy lives in `src/i18n.ts`, native menu and tray strings in `src-tauri/src/tray.rs`, and the language enum in `crates/lumaclock-core/src/preferences.rs` (`AppLanguage`). Add a variant, fill in the strings, and the Language picker picks it up.
 
 ## Data & privacy
 
 LumaClock stores everything locally and talks to nothing.
 
-- **Preferences:** JSON-encoded `ClockPreferences` under `LumaClock.preferences.v1` in the app's `UserDefaults` domain (`com.lumaclock.app`) — including `savedStyles` and `activeStyleID` — together with `LumaClock.clockOriginX.v1` / `LumaClock.clockOriginY.v1` for the clock position and the Settings window frame.
+- **Preferences:** `preferences.json` in the platform data directory under `LumaClock/` — `~/Library/Application Support/LumaClock/` on macOS, `%APPDATA%\LumaClock\` on Windows, `~/.local/share/LumaClock/` on Linux — including `savedStyles`, `activeStyleID` and recent colors/fonts. The clock's last top-left position is stored next to it in `window.json`.
 - **Network:** none. No analytics, crash reporting, accounts or update checks.
 - **Permissions:** none requested. No Accessibility, Screen Recording, Camera, Microphone or Full Disk Access entitlements.
-- **Reset everything:** quit LumaClock, then run `defaults delete com.lumaclock.app` to clear preferences and saved positions. The in-app **Reset to Defaults** button restores settings but keeps your language, saved custom colors, saved styles, recent system fonts and the clock's position.
+- **Reset everything:** quit LumaClock and delete the `LumaClock` folder in the data directory above. The in-app **Reset to Defaults** button restores settings but keeps your language, saved custom colors, saved styles, recent system fonts and the clock's position.
 
 ## Architecture
 
 ```text
 clock/
-├── Package.swift                  # Swift tools 6.0, macOS 14+, zero dependencies
-├── Sources/
-│   ├── LumaClock/                 # Thin @main AppKit entry (NSApplication)
-│   └── LumaClockKit/
-│       ├── App/                   # AppDelegate: lifecycle, status item, menus, deep links,
-│       │                          # MemoryTrim, StatusItemIcon, BrandIconRenderer
-│       ├── Clock/                 # ClockPanel, ClockCanvasView, ClockPanelController,
-│       │                          # ClockFaceRenderer, ClockFaceView, ClockTicker
-│       ├── Models/                # Preferences, presets, saved styles, formatter,
-│       │                          # resize geometry, preset positions, L10n, fonts,
-│       │                          # colors, app info, ClockBrandMark
-│       ├── Settings/              # SwiftUI settings window, preview, components, palette,
-│       │                          # BrandMarkView, SettingsGlyph, DesktopBackdrop
-│       ├── Store/                 # ClockStore (JSON-backed), LaunchAtLoginManager
-│       └── Diagnostics/           # --diagnostics and --render harness
-├── Tests/LumaClockTests/          # 68 unit tests
-├── Resources/                     # Info.plist, AppIcon.icns, icon_1024.png
-├── .github/workflows/             # release.yml: CI tests, arm64 + Intel builds, Releases
-├── scripts/                       # build_app.sh, make_icon.sh, render_screenshots.sh
-├── docs/                          # icon.png and rendered screenshots
+├── crates/
+│   └── lumaclock-core/            # Pure Rust models — no UI, no platform code
+│       └── src/                   # preferences, presets, saved styles, palette, colors,
+│                                  # fonts & weights, time formatting, position and
+│                                  # edge-resize geometry (16 unit tests)
+├── src-tauri/                     # Tauri v2 backend (lumaclock_lib)
+│   ├── src/
+│   │   ├── lib.rs                 # App setup: plugins, windows, tray, menu events
+│   │   ├── window.rs              # Clock/settings windows, placement, edge resize,
+│   │   │                          # glass effects, monitor work areas
+│   │   ├── tray.rs                # Tray icon and native quick menu (EN/ZH)
+│   │   ├── commands.rs            # IPC commands + preferences broadcast
+│   │   ├── store.rs               # ClockPreferences persistence (preferences.json)
+│   │   ├── state.rs               # AppState: store, saved window origin, placed flag
+│   │   ├── fonts.rs               # Installed font catalog (fontdb) and weights
+│   │   └── platform.rs            # Per-OS window tweaks (Spaces, no-activate, …)
+│   ├── capabilities/              # Tauri permission scopes
+│   ├── icons/                     # App and tray icons
+│   ├── Info.plist                 # LSUIElement: menu-bar agent on macOS
+│   └── tauri.conf.json
+├── src/                           # React 19 + TypeScript frontend (Vite)
+│   ├── ClockView.tsx              # Floating clock window: drag, edge resize, menu
+│   ├── ClockFace.tsx              # Clock face shared by the clock and previews
+│   ├── SettingsView.tsx           # Settings shell, sidebar, backdrop logic
+│   ├── PreviewCard.tsx            # Live preview and Dark / Light switcher
+│   ├── tabs/                      # Appearance, Typography, Time, General
+│   ├── components.tsx             # Controls, dialogs, color editor, position grid
+│   ├── clock.ts                   # Formatting, colors, font stacks, sample states
+│   ├── i18n.ts                    # English and Simplified Chinese copy
+│   ├── api.ts / state.tsx / types.ts
+│   └── styles.css                 # Light and dark themes
+├── public/icon.png
+├── index.html                     # ?view=clock and ?view=settings entry
+├── docs/                          # Icon and screenshots
+├── legacy/                        # Original Swift/AppKit implementation (reference)
+├── .github/workflows/release.yml  # Tests, cross-platform builds, Releases
 ├── Makefile
-├── LICENSE                        # MITNC-1.0
-├── README.md                      # English (default)
-└── README.zh-CN.md                # Simplified Chinese
+├── LICENSE
+├── README.md
+└── README.zh-CN.md
 ```
 
 A few design decisions keep the app small and predictable:
 
-- **Library + thin executable.** `LumaClockKit` contains all logic and views; the `LumaClock` executable is a pure AppKit `@main` that starts `NSApplication` with `AppDelegate` — deliberately not a SwiftUI `App` with a `Settings` scene, so macOS never restores a blank system settings window on relaunch. Tests import the library directly.
-- **AppKit all the way for the clock, SwiftUI only for Settings.** `ClockPanel` owns the borderless, non-activating window behaviour. `ClockFaceNSView` draws the face with CoreText and a small Core Animation layer tree (plus `NSVisualEffectView` for frosted glass) and is shared by the floating panel and Settings previews via `NSViewRepresentable`. A `ClockCanvasView` overlays eight transparent resize handles on the perimeter and turns interior drags into `window.performDrag(with:)`. SwiftUI is only instantiated when Settings opens, keeping the default clock-only launch lean.
-- **Everything scales with the font size.** Padding, shadow radii, corner radius, date size and tracking are all derived from `preferences.fontSize` in `ClockMetrics`. Dragging an edge therefore just scales the panel around its opposite anchor; `ClockResizeGeometry` is pure and unit-tested.
-- **Single source of truth.** `ClockStore` publishes one `ClockPreferences` value and persists it as JSON. Presets and saved styles touch only appearance fields; manual appearance edits clear the active preset or saved style; timing, language and behaviour edits preserve it.
-- **One mark, three renderers.** `ClockBrandMark.geometry(radius:)` is the single source for the stopwatch artwork — including the rippling flow lines, drawn as smooth sine waves with a tapered envelope. `BrandIconRenderer` paints the 1024 pt transparent app icon, `BrandMarkView` draws the Settings preview in SwiftUI `Canvas`, and `StatusItemIcon` fills a stroked 18 pt template for the menu bar. `make_icon.sh` asks the built app itself for the icon PNG (`--export-icon`), so the `.icns` can never drift from the mark in the UI.
-- **Typed localization.** `L10n` is a plain value type built from `AppLanguage`, so there are no missing-key lookups at runtime and every surface re-renders from the same store change.
-- **Self-verifying.** The `--diagnostics` and `--render` modes drive the real app bundle, so behaviour and documentation screenshots can be verified on headless machines or CI without screen-capture permission.
+- **Pure core crate.** Every rule — presets, saved styles, palette, weight resolution, time formatting, preset-position and edge-resize geometry — lives in `lumaclock-core`, with no Tauri or UI dependencies, and is covered by 16 unit tests. The backend and the frontend both mirror those rules.
+- **Single source of truth in the backend.** `Store` owns one `ClockPreferences` value and persists it as JSON on every change. Each mutation broadcasts `preferences-changed` to both windows, rebuilds the tray menu and updates the native glass effect, so the clock, Settings and the tray never disagree.
+- **Two views, one frontend bundle.** `index.html?view=clock` renders the floating clock and `index.html?view=settings` renders Settings. The clock window starts hidden; once the frontend measures its natural size it calls `resize_clock`, and the backend places the window (saved origin or the primary display's top-right spot), sizes it and shows it in one step.
+- **Native where it matters.** Window transparency, always-on-top, drag-to-move, edge-resize frames, frosted glass (macOS vibrancy, Windows Acrylic), the tray icon and both native menus are OS-native; the webview only draws the clock face and the settings interface.
+- **Everything scales with the font size.** Padding, shadow radii, corner radius, date size and tracking are all derived from `fontSize`, and the same geometry drives the floating clock and the Settings previews.
+- **Typed localization.** `src/i18n.ts` builds the UI strings from the language value; `tray.rs` does the same for native menu labels.
+- **Self-contained.** No telemetry, no network calls, no runtime permissions; the only data written is the two JSON files described above.
 
 ## Development
 
 ```bash
-make app          # Build dist/LumaClock.app (release, ad-hoc signed)
-make run          # Build and open the app
-make test         # Run 68 unit tests
-make diagnostics  # Run 101 runtime checks against the built app
-make render       # Regenerate docs/screenshots and docs/icon.png
-make icon         # Regenerate Resources/AppIcon.icns
-make clean        # Remove .build (keeps dist/LumaClock.app)
+npm install
+npm run tauri dev      # Vite dev server + debug app
+npm run build          # tsc --noEmit && vite build → dist-ui/
+npm run tauri build    # release bundles for the current platform
+cargo test --manifest-path crates/lumaclock-core/Cargo.toml   # 16 core unit tests
 ```
 
-**Test coverage:** 68 unit tests cover time formatting (24/12-hour, midnight/noon, English and Chinese dates, VoiceOver text), edge-resize geometry (anchors, proportional scaling, clamping, monotonicity for all eight edges), preset-position geometry (all nine anchors, exact centring, edge margins, oversized clamping, secondary-display origins, grid coordinates, localized names), preferences (defaults, Codable round-trip, legacy payloads, normalization, weight resolution, preset isolation, persistence, reset semantics), built-in palette completeness and uniqueness, recent custom-color history (append, dedupe, 20-entry cap, removal, reset and restart persistence), RGB / hex input parsing, system font catalog resolution and selection/persistence, recent system-font history (record, dedupe, 20-entry cap, removal, legacy decode, survival across reset), saved styles (saving the current look, switching back after a preset, editing clears the active style, updating in place, rename/delete/12-style cap, normalization and stale-id cleanup, legacy decode, survival across reset, preview samples and backdrop), brand assets (template menu bar icon pixels, app icon gradient palette and PNG signature, shared stopwatch geometry bounds, sidebar glyph bounds, system-matching preview backdrop, `.canJoinAllApplications` panel behaviour), ticker redraw gating and wall-clock boundary alignment, proportional scaling of the rendered face scene, and localization copy. The 101 runtime diagnostics check the real window's style mask, level, collection behaviour, transparency, focus behaviour, absence of buttons, compact default size, font-size layout updates, AppKit face layers, one-second and minute-only ticker cadence, all nine preset positions with current-anchor tracking and current-display targeting, visible-border hit zones, hover cursor tracking without a click, real mouse-event resizing, all resize anchors, minimum-size clamping, lock/unlock handle state, position reset, default English language, live Chinese switching, window-title updates, recent color history, color removal, system font selection, recent-font memory and removal, saved styles (saving, captured fields, preset deselection, full-look and position restore, quick-menu listing, rename, update in place, edit-after-apply, delete, reset survival), the custom menu bar icon, the system-matching preview backdrop, the single real settings window, the preview-ticker lifecycle and controller release, and reset semantics.
+| Make target | Effect |
+| --- | --- |
+| `make app` | Build the macOS release app bundle and ad-hoc sign it |
+| `make run` | Build and open the macOS app bundle |
+| `make dev` | Run in development mode |
+| `make test` | Rust core unit tests + frontend type-check/build |
+| `make clean` | Remove `dist-ui/` and `src-tauri/target/` |
 
-Both suites pass on macOS 27.3 with Xcode 27.3 / Swift 6.4.4 (`swift test`: 68 tests, 0 failures; `--diagnostics`: 101 checks passed).
+**Test coverage:** the 16 Rust unit tests cover time formatting (24/12-hour, midnight/noon, English and Chinese dates), edge-resize geometry (anchors, proportional scaling, clamping, monotonicity for all eight edges), preset-position geometry (all nine anchors, exact centring, edge margins, oversized clamping, secondary-display origins, grid coordinates, localized names), preferences (defaults, round-trip, legacy payloads, normalization, weight resolution, preset isolation, reset semantics), built-in palette completeness and uniqueness, recent custom-color history (append, dedupe, 20-entry cap, removal), RGB / hex input parsing, font/weight resolution, saved styles (saving the current look, switching back after a preset, editing clears the active style, updating in place, rename/delete/12-style cap, normalization and stale-id cleanup, survival across reset) and localization copy. The frontend is type-checked with `tsc --noEmit` and built by Vite on every CI run.
 
-**Continuous integration & releases:** [`.github/workflows/release.yml`](.github/workflows/release.yml) runs on every push to `main`, every `v*` tag, pull requests and manual dispatches. It tests and builds on both `macos-15` (arm64) and `macos-15-intel` (x86_64), runs the runtime diagnostics on the Apple Silicon runner (the Intel runner VM has no usable Metal device for AppKit/SwiftUI rendering), zips the app with `ditto`, and then:
+**Continuous integration & releases:** [`.github/workflows/release.yml`](.github/workflows/release.yml) runs on every push to `main`, every `v*` tag, pull requests and manual dispatches. A test job runs the core unit tests and the frontend build on Ubuntu; a build matrix then produces bundles on `macos-15` (arm64), `macos-15-intel` (x86_64), `windows-latest` (x64, NSIS installer) and `ubuntu-22.04` (x64, AppImage and `.deb`), and:
 
-- a push to `main` (or a manual run) creates or updates the rolling **Nightly** pre-release with both architecture archives;
-- pushing a version tag such as `v1.0.0` publishes a GitHub Release named after the tag, stamps the tag version into the bundled `Info.plist` (so the app reports the released version and the workflow run as its build number), and attaches both zips plus `SHA256SUMS.txt`.
+- a push to `main` (or a manual run) creates or updates the rolling **Nightly** pre-release with all platform assets;
+- pushing a version tag such as `v1.0.0` publishes a GitHub Release named after the tag, merges the tag version into the Tauri config for that build (so every platform reports the released version), and attaches all assets plus `SHA256SUMS.txt`.
 
 ```bash
 git tag v1.0.0
 git push origin v1.0.0   # builds and publishes the release
 ```
 
-Pull requests run the same tests and builds but never publish anything. The workflow uses the built-in `GITHUB_TOKEN` with `contents: write` on the release job, so no extra secrets are required. To ship notarized builds later, add Developer ID signing and `xcrun notarytool` steps after `scripts/build_app.sh`; the packaging steps already keep the bundle intact with `ditto`.
+Pull requests run the same tests and builds but never publish anything. The workflow uses the built-in `GITHUB_TOKEN` with `contents: write` on the release job, so no extra secrets are required. To ship notarized macOS builds later, add Developer ID signing and `xcrun notarytool` steps after the bundle is built; the packaging steps already keep the bundle intact with `ditto`.
+
+> The original native Swift/AppKit implementation (v1.0.0) is kept under [`legacy/`](legacy/) for reference and is no longer built or released.
 
 ## Contributing
 
 Issues and pull requests are welcome. A few guidelines keep the project coherent:
 
-1. Run `make test` and `make diagnostics` before opening a PR.
-2. Add new interface copy to both English and Simplified Chinese in `Sources/LumaClockKit/Models/L10n.swift`.
-3. Keep the panel borderless, non-activating and free of buttons; window-level features belong in `ClockPanel` / `ClockCanvasView`.
-4. Keep the runtime free of third-party dependencies and network access.
-5. For visual changes, regenerate screenshots with `make render` and include them in the PR.
-6. Keep pull requests focused; small, reviewable changes are merged fastest.
+1. Run `make test` (or `cargo test --manifest-path crates/lumaclock-core/Cargo.toml` and `npm run build`) before opening a PR.
+2. Add new interface copy to both English and Simplified Chinese in `src/i18n.ts`, and native menu strings in `src-tauri/src/tray.rs`.
+3. Keep the clock window borderless, transparent, always-on-top and free of chrome; window-level behaviour belongs in `src-tauri/src/window.rs` / `platform.rs`.
+4. Keep the runtime offline and free of telemetry.
+5. Keep pull requests focused; small, reviewable changes are merged fastest.
 
 By contributing, you agree that your contribution is licensed under the same MITNC-1.0 terms as the rest of the project, and that you have the right to submit it.
 
@@ -294,7 +315,7 @@ In short: MIT-style permissive terms — use, copy, modify, merge, publish, dist
 
 > **Note:** MITNC-1.0 is **source-available**, not OSI-approved open source, because the Open Source Definition forbids restrictions targeting specific persons or organizations (OSD §5). It is derived from MIT. This summary is not legal advice; read the [full license](LICENSE) or consult counsel for your jurisdiction. If you fork the project, replace the copyright line in `LICENSE` with your own name or organization.
 
-LumaClock bundles no third-party code or fonts; the typefaces it offers are system fonts provided by macOS. LumaClock is an independent project and is not affiliated with Apple Inc. macOS is a trademark of Apple Inc.
+LumaClock is built with open-source software — Tauri, React, Vite and their dependencies (see `package.json` and `Cargo.lock`). The typefaces it offers are system fonts supplied by your operating system. LumaClock is an independent project and is not affiliated with Apple Inc. or Microsoft Corporation; macOS and Windows are trademarks of their respective owners, and Linux is the registered trademark of Linus Torvalds.
 
 ---
 
