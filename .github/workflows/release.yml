@@ -1,16 +1,16 @@
-name: Build & Release (Tauri)
+name: Build & Release
 
-# Tauri rewrite branch workflow (LumaClock 2.x). Every push to main or
-# tauri-rewrite (and every manual run) refreshes a rolling "Nightly"
-# pre-release: `nightly` for main and `nightly-tauri` for tauri-rewrite, so the
-# Swift workflow on main (`Build & Release`, 1.x) and this one never collide or
-# overwrite each other. Pushing a v* tag publishes a versioned GitHub Release;
-# tags with a pre-release suffix such as v2.0.0-beta.1 are published as
-# pre-releases. Pull requests only run the test + build checks and never publish
-# anything.
+# LumaClock ships two implementations of the same app under one version number:
+# the native Swift/AppKit build in `swift/` (macOS) and the Tauri v2 build at
+# the repository root (macOS, Windows, Linux). Every push to main (and every
+# manual run) refreshes the rolling "Nightly" pre-release with every platform's
+# assets; pushing a v* tag publishes one versioned GitHub Release containing
+# both macOS builds and the Windows/Linux Tauri builds. Tags with a semver
+# pre-release suffix such as v2.1.0-beta.1 are published as pre-releases. Pull
+# requests only run the test + build checks and never publish anything.
 on:
   push:
-    branches: [main, tauri-rewrite]
+    branches: [main]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
@@ -23,8 +23,8 @@ permissions:
   contents: read
 
 jobs:
-  test:
-    name: Core tests & frontend build
+  test-tauri:
+    name: Tauri core tests & frontend build
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -32,13 +32,16 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
+
+      - name: Verify the shared version manifests agree
+        run: bash scripts/set-version.sh --check
 
       - name: Install frontend dependencies
         run: npm ci
@@ -49,9 +52,9 @@ jobs:
       - name: Run core unit tests
         run: cargo test --manifest-path crates/lumaclock-core/Cargo.toml
 
-  build:
-    name: Build (${{ matrix.key }})
-    needs: test
+  build-tauri:
+    name: Build Tauri (${{ matrix.key }})
+    needs: test-tauri
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     strategy:
@@ -95,7 +98,7 @@ jobs:
             patchelf
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -121,20 +124,14 @@ jobs:
             PREFIX="LumaClock-${VERSION}"
           else
             VERSION="$(node -e "const fs=require('fs');process.stdout.write(JSON.parse(fs.readFileSync('src-tauri/tauri.conf.json','utf8')).version)")"
-            if [[ "${GITHUB_REF_NAME}" == "main" ]]; then
-              PREFIX="LumaClock-nightly"
-            elif [[ "${GITHUB_REF_NAME}" == "tauri-rewrite" ]]; then
-              PREFIX="LumaClock-nightly-tauri"
-            else
-              PREFIX="LumaClock-nightly-${GITHUB_REF_NAME//\//-}"
-            fi
+            PREFIX="LumaClock-nightly"
           fi
           # Merge the resolved version into the Tauri config for this build only,
           # so tagged builds report the released version everywhere.
           printf '{"version":"%s"}\n' "${VERSION}" > tauri.ci.json
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "prefix=${PREFIX}" >> "$GITHUB_OUTPUT"
-          echo "Building ${PREFIX} (version ${VERSION}) for ${{ matrix.key }}"
+          echo "Building ${PREFIX} Tauri (version ${VERSION}) for ${{ matrix.key }}"
 
       - name: Build bundles
         run: npx tauri build --config tauri.ci.json --bundles ${{ matrix.bundles }}
@@ -152,7 +149,7 @@ jobs:
           ARCHS="$(lipo -archs "$APP/Contents/MacOS/LumaClock")"
           echo "Binary architectures: $ARCHS"
           [[ "$ARCHS" == *"${{ matrix.arch }}"* ]] || { echo "error: expected ${{ matrix.arch }}, got $ARCHS" >&2; exit 1; }
-          ZIP="${{ steps.version.outputs.prefix }}-macOS-${{ matrix.arch }}.zip"
+          ZIP="${{ steps.version.outputs.prefix }}-macOS-${{ matrix.arch }}-tauri.zip"
           mkdir -p dist/release
           # ditto keeps the bundle structure, symlinks and executable bit intact.
           ditto -c -k --sequesterRsrc --keepParent "$APP" "dist/release/${ZIP}"
@@ -189,14 +186,93 @@ jobs:
       - name: Upload release files
         uses: actions/upload-artifact@v7
         with:
-          name: LumaClock-${{ matrix.key }}
+          name: LumaClock-tauri-${{ matrix.key }}
           path: dist/release/*
+          if-no-files-found: error
+          retention-days: 14
+
+  build-swift:
+    name: Build Swift (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15        # Apple Silicon
+          - arch: x86_64
+            runner: macos-15-intel  # Intel
+    defaults:
+      run:
+        working-directory: swift
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Show toolchain
+        run: |
+          swift --version
+          xcodebuild -version
+
+      - name: Resolve version and stamp Info.plist
+        id: version
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF_TYPE}" == "tag" && "${GITHUB_REF_NAME}" == v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+            PREFIX="LumaClock-${VERSION}"
+          else
+            VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)"
+            PREFIX="LumaClock-nightly"
+          fi
+          # Stamp the CI-only copy of the plist so the app reports the released
+          # version and the workflow run number in Settings → General.
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${VERSION}" Resources/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${GITHUB_RUN_NUMBER}" Resources/Info.plist
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "prefix=${PREFIX}" >> "$GITHUB_OUTPUT"
+          echo "Building ${PREFIX} Swift (version ${VERSION}) for ${{ matrix.arch }}"
+
+      - name: Run unit tests
+        run: swift test --disable-sandbox
+
+      - name: Build app bundle
+        run: ./scripts/build_app.sh
+
+      - name: Run runtime diagnostics
+        # The Intel macOS runner is a VM without a usable Metal device, and AppKit /
+        # SwiftUI rendering aborts in CoreAnimation's MTLLoader there (exit 134,
+        # "Target device architecture is nil"). Diagnostics therefore run on the
+        # Apple Silicon runner; the Intel job still runs the full unit tests and build.
+        if: matrix.arch == 'arm64'
+        run: ./dist/LumaClock.app/Contents/MacOS/LumaClock --diagnostics
+
+      - name: Verify and package
+        run: |
+          set -euo pipefail
+          BIN="dist/LumaClock.app/Contents/MacOS/LumaClock"
+          ARCHS="$(lipo -archs "$BIN")"
+          echo "Binary architectures: $ARCHS"
+          [[ "$ARCHS" == *"${{ matrix.arch }}"* ]] || { echo "error: expected ${{ matrix.arch }}, got $ARCHS" >&2; exit 1; }
+          codesign --verify --deep --strict dist/LumaClock.app
+          ZIP="${{ steps.version.outputs.prefix }}-macOS-${{ matrix.arch }}-swift.zip"
+          mkdir -p dist/release
+          # ditto keeps the bundle structure, symlinks and executable bit intact.
+          ditto -c -k --sequesterRsrc --keepParent dist/LumaClock.app "dist/release/${ZIP}"
+          ls -lh "dist/release/${ZIP}"
+
+      - name: Upload app archive
+        uses: actions/upload-artifact@v7
+        with:
+          name: LumaClock-swift-${{ matrix.arch }}
+          path: swift/dist/release/${{ steps.version.outputs.prefix }}-macOS-${{ matrix.arch }}-swift.zip
           if-no-files-found: error
           retention-days: 14
 
   release:
     name: Publish release
-    needs: build
+    needs: [build-tauri, build-swift]
     if: github.event_name != 'pull_request'
     # Publishing only needs gh + shell tools, so run on a Linux runner and avoid
     # the macOS arm64 runner capacity queue.
@@ -225,34 +301,21 @@ jobs:
             TAG="${GITHUB_REF_NAME}"
             VERSION="${TAG#v}"
             PREFIX="LumaClock-${VERSION}"
-            TITLE="LumaClock ${VERSION} (Tauri)"
+            TITLE="LumaClock ${VERSION}"
             CHANNEL="tag"
             PRERELEASE="false"
-            # Semver pre-release tags (v2.0.0-beta.1, v2.0.0-rc.1) publish as
-            # GitHub pre-releases so they are never offered as "Latest".
+            # Semver pre-release tags (v2.1.0-beta.1) publish as GitHub pre-releases
+            # so they are never offered as "Latest".
             if [[ "${VERSION}" == *-* ]]; then
               PRERELEASE="true"
             fi
           else
+            TAG="nightly"
             VERSION="nightly"
+            PREFIX="LumaClock-nightly"
+            TITLE="LumaClock Nightly (${GITHUB_SHA:0:7})"
             CHANNEL="nightly"
             PRERELEASE="true"
-            if [[ "${GITHUB_REF_NAME}" == "main" ]]; then
-              TAG="nightly"
-              PREFIX="LumaClock-nightly"
-              TITLE="LumaClock Nightly · Swift (${GITHUB_SHA:0:7})"
-            elif [[ "${GITHUB_REF_NAME}" == "tauri-rewrite" ]]; then
-              # The Tauri branch keeps its own rolling pre-release and asset
-              # prefix so it never overwrites the Swift Nightly from main.
-              TAG="nightly-tauri"
-              PREFIX="LumaClock-nightly-tauri"
-              TITLE="LumaClock Nightly · Tauri (${GITHUB_SHA:0:7})"
-            else
-              BRANCH="${GITHUB_REF_NAME//\//-}"
-              TAG="nightly-${BRANCH}"
-              PREFIX="LumaClock-nightly-${BRANCH}"
-              TITLE="LumaClock Nightly · Tauri (${BRANCH}, ${GITHUB_SHA:0:7})"
-            fi
           fi
 
           mkdir -p upload
@@ -264,14 +327,16 @@ jobs:
 
           Built automatically from commit `@SHA@` on @DATE@.
 
-          **LumaClock 2.x — the Tauri v2 rewrite.** The original Swift/AppKit 1.x line lives on `main` (assets named `LumaClock-1.x-…`).
+          **One version, two implementations.** Both macOS archives are published twice: a native **Swift/AppKit** build (`-swift`, recommended on macOS — lighter on CPU and memory) and a **Tauri** build (`-tauri`). Windows and Linux are Tauri builds. Both implementations share the same version number and feature set.
 
-          | Platform | Download |
-          | --- | --- |
-          | macOS (Apple Silicon) | `@PREFIX@-macOS-arm64.zip` |
-          | macOS (Intel) | `@PREFIX@-macOS-x86_64.zip` |
-          | Windows (x64) | `@PREFIX@-Windows-x64-setup.exe` |
-          | Linux (x64) | `@PREFIX@-Linux-x86_64.AppImage` · `@PREFIX@-Linux-x86_64.deb` |
+          | Platform | Build | Download |
+          | --- | --- | --- |
+          | macOS (Apple Silicon) | Swift (native) | `@PREFIX@-macOS-arm64-swift.zip` |
+          | macOS (Intel) | Swift (native) | `@PREFIX@-macOS-x86_64-swift.zip` |
+          | macOS (Apple Silicon) | Tauri | `@PREFIX@-macOS-arm64-tauri.zip` |
+          | macOS (Intel) | Tauri | `@PREFIX@-macOS-x86_64-tauri.zip` |
+          | Windows (x64) | Tauri | `@PREFIX@-Windows-x64-setup.exe` |
+          | Linux (x64) | Tauri | `@PREFIX@-Linux-x86_64.AppImage` · `@PREFIX@-Linux-x86_64.deb` |
 
           Checksums are in `SHA256SUMS.txt`.
 

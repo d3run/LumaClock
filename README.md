@@ -12,6 +12,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-red.svg" alt="License: MITNC-1.0" /></a>
   <img src="https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20Linux-black.svg" alt="Platform: macOS, Windows, Linux" />
   <img src="https://img.shields.io/badge/Tauri-2-24C8DB.svg" alt="Tauri 2" />
+  <img src="https://img.shields.io/badge/Swift%20AppKit-68%20tests%20passing-F05138.svg" alt="Swift AppKit: 68 tests passing" />
   <img src="https://img.shields.io/badge/Rust%20core-18%20tests%20passing-brightgreen.svg" alt="Rust core: 18 tests passing" />
   <img src="https://img.shields.io/badge/UI-React%2019%20%2B%20TypeScript-3178C6.svg" alt="UI: React 19 + TypeScript" />
 </p>
@@ -24,7 +25,12 @@
 
 LumaClock puts a calm, borderless `HH:mm:ss` clock on your desktop. It has no title bar, no window buttons and no chrome — just time. Drag it anywhere, pull any edge or corner to resize it, and keep it above every window. Six curated presets, a full set of color, background, typography and timing controls, and your own saved styles make it feel like yours, while a localization layer keeps the whole interface in English or Simplified Chinese.
 
-It is a cross-platform desktop app built with [Tauri v2](https://v2.tauri.app): a Rust backend (`lumaclock-core` + `src-tauri`) and a React 19 + TypeScript interface rendered in the system webview on **macOS 14+**, **Windows 10/11** and **Linux**.
+The app ships as two implementations of the same product, sharing one version number and one feature set:
+
+- **Swift/AppKit (`swift/`)** — the native macOS app. It is the lightest way to run LumaClock on a Mac (noticeably lower CPU and memory use than a webview-based build) and is the recommended macOS download.
+- **Tauri v2 (repository root)** — a Rust backend (`lumaclock-core` + `src-tauri`) and a React 19 + TypeScript interface rendered in the system webview, building for **macOS 14+**, **Windows 10/11** and **Linux**.
+
+Feature descriptions below apply to both builds; implementation details describe the Tauri project unless noted. The native macOS app has its own notes in [`swift/README.md`](swift/README.md).
 
 <p align="center">
   <img src="docs/screenshots/en-appearance-dark.jpg" width="760" alt="LumaClock Appearance settings — dark mode, Mist preset" />
@@ -32,19 +38,18 @@ It is a cross-platform desktop app built with [Tauri v2](https://v2.tauri.app): 
 
 ## Download
 
-Prebuilt releases live on the [Releases](../../releases) page. The Tauri rewrite is LumaClock's **2.x** line (`tauri-rewrite` branch); the original Swift/AppKit app stays on `main` as the **1.x** line, so the two never clash:
+Prebuilt releases live on the [Releases](../../releases) page. Both implementations share one version number: pushing a `v*` tag such as `v2.0.2` publishes a single GitHub Release titled `LumaClock 2.0.2` containing both macOS builds and the Windows/Linux Tauri builds; tags with a pre-release suffix such as `v2.1.0-beta.1` are published as pre-releases. Every push to `main` refreshes the rolling `nightly` pre-release with the same set of assets.
 
-- **Versioned releases** — pushing a `v2.x` tag such as `v2.0.1` publishes a GitHub Release titled `LumaClock 2.0.1 (Tauri)`; pre-release tags such as `v2.0.0-beta.1` are published as GitHub pre-releases.
-- **Nightly** — every push to `tauri-rewrite` refreshes the rolling `nightly-tauri` pre-release with `LumaClock-nightly-tauri-` assets; `main` keeps its own `nightly` pre-release with `LumaClock-nightly-` assets from the Swift workflow.
+| Platform | Build | Asset |
+| --- | --- | --- |
+| macOS (Apple Silicon) | Swift (native) — recommended | `LumaClock-2.0.2-macOS-arm64-swift.zip` |
+| macOS (Intel) | Swift (native) — recommended | `LumaClock-2.0.2-macOS-x86_64-swift.zip` |
+| macOS (Apple Silicon) | Tauri | `LumaClock-2.0.2-macOS-arm64-tauri.zip` |
+| macOS (Intel) | Tauri | `LumaClock-2.0.2-macOS-x86_64-tauri.zip` |
+| Windows (x64) | Tauri | `LumaClock-2.0.2-Windows-x64-setup.exe` |
+| Linux (x64) | Tauri | `LumaClock-2.0.2-Linux-x86_64.AppImage` · `LumaClock-2.0.2-Linux-x86_64.deb` |
 
-| Platform | Asset |
-| --- | --- |
-| macOS (Apple Silicon) | `LumaClock-2.0.1-macOS-arm64.zip` |
-| macOS (Intel) | `LumaClock-2.0.1-macOS-x86_64.zip` |
-| Windows (x64) | `LumaClock-2.0.1-Windows-x64-setup.exe` |
-| Linux (x64) | `LumaClock-2.0.1-Linux-x86_64.AppImage` · `LumaClock-2.0.1-Linux-x86_64.deb` |
-
-**macOS** — unzip and move `LumaClock.app` into **Applications**. The build is ad-hoc signed (not notarized), so on first launch right-click the app and choose **Open** — or run:
+**macOS** — on a Mac prefer the **Swift** archive: it is the native AppKit app and uses less CPU and memory than the WebKit-based Tauri build, with the same features. Unzip either archive and move `LumaClock.app` into **Applications**. The build is ad-hoc signed (not notarized), so on first launch right-click the app and choose **Open** — or run:
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/LumaClock.app
@@ -61,7 +66,7 @@ sudo apt install ./LumaClock-*.deb
 
 Click the LumaClock icon in the menu bar / system tray to open Settings; the clock appears in the top-right corner of your main screen.
 
-Releases are built by GitHub Actions on macOS 15 (Apple Silicon), macOS 15 Intel, Windows and Ubuntu 22.04 runners — see [`.github/workflows/release.yml`](.github/workflows/release.yml). Every run executes the Rust core unit tests and the frontend type-check/build before packaging, and `SHA256SUMS.txt` is attached to every release. The two branches coexist: `main` carries the original Swift/AppKit 1.x line (currently 1.0.1) with its own `Build & Release` workflow file, while `tauri-rewrite` carries the Tauri v2 rewrite (2.x, currently 2.0.1) and the `Build & Release (Tauri)` workflow.
+Releases are built by GitHub Actions on macOS 15 (Apple Silicon), macOS 15 Intel, Windows and Ubuntu 22.04 runners — see [`.github/workflows/release.yml`](.github/workflows/release.yml). Every run executes the Rust core unit tests, the frontend type-check/build and the Swift unit tests before packaging, runs the runtime diagnostics for both macOS builds, and attaches `SHA256SUMS.txt` to every release. Both implementations live on `main`: the Tauri project at the repository root and the Swift package under `swift/`.
 
 ## Why LumaClock?
 
@@ -102,7 +107,7 @@ Releases are built by GitHub Actions on macOS 15 (Apple Silicon), macOS 15 Intel
 
 ## Requirements
 
-- **macOS 14 Sonoma or later** (Apple Silicon or Intel) with the Xcode Command Line Tools.
+- **macOS 14 Sonoma or later** (Apple Silicon or Intel). The Swift build needs only the Xcode Command Line Tools; the Tauri build needs the toolchain below to build from source. Prebuilt downloads need nothing extra.
 - **Windows 10 or 11 (x64)** with the Microsoft Edge WebView2 runtime — preinstalled on Windows 11 and current Windows 10.
 - **Linux (x64)** with WebKitGTK 4.1 and an AppIndicator-compatible tray host (GNOME needs the AppIndicator extension). On Debian/Ubuntu:
 
@@ -110,14 +115,18 @@ Releases are built by GitHub Actions on macOS 15 (Apple Silicon), macOS 15 Intel
   sudo apt install libwebkit2gtk-4.1-0 libayatana-appindicator3-1 librsvg2-2
   ```
 
-- **Building from source:** Node.js 20.19+ (22 LTS recommended), npm and a current stable Rust toolchain. On Debian/Ubuntu also install the build packages:
+- **Building the Tauri build from source:** Node.js 20.19+ (22 LTS recommended), npm and a current stable Rust toolchain. On Debian/Ubuntu also install the build packages:
 
   ```bash
   sudo apt install build-essential curl wget file libssl-dev libxdo-dev \
     libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
   ```
 
+- **Building the Swift build from source:** macOS 14+ with Xcode / the Xcode Command Line Tools (Swift 6 toolchain, no third-party dependencies).
+
 ## Quick start
+
+Tauri build (all platforms):
 
 ```bash
 git clone <repository-url> LumaClock
@@ -131,12 +140,24 @@ npm run tauri dev
 npm run tauri build
 ```
 
-On macOS you can also use the Makefile:
+Native Swift build (macOS):
 
 ```bash
-make app     # build src-tauri/target/release/bundle/macos/LumaClock.app (ad-hoc signed)
-make run     # build and open it
-make test    # Rust core unit tests + frontend type-check/build
+cd swift
+make app            # build swift/dist/LumaClock.app (ad-hoc signed)
+make run            # build and open it
+make test           # 68 Swift unit tests
+make diagnostics    # 102 runtime checks against the built app
+```
+
+Both builds can also be driven from the repository root:
+
+```bash
+make app              # Tauri: src-tauri/target/release/bundle/macos/LumaClock.app (ad-hoc signed)
+make run              # build and open the Tauri app
+make swift-app        # Swift: swift/dist/LumaClock.app (ad-hoc signed)
+make swift-run        # build and open the Swift app
+make test             # Tauri core tests + frontend build, then Swift tests on macOS
 ```
 
 On first launch a small icon appears in the menu bar / system tray and the floating clock settles in the top-right corner of your main screen.
@@ -238,7 +259,7 @@ A few behaviours worth knowing:
 
 LumaClock stores everything locally and talks to nothing.
 
-- **Preferences:** `preferences.json` in the platform data directory under `LumaClock/` — `~/Library/Application Support/LumaClock/` on macOS, `%APPDATA%\LumaClock\` on Windows, `~/.local/share/LumaClock/` on Linux — including `savedStyles`, `activeStyleID` and recent colors/fonts. The clock's last top-left position is stored next to it in `window.json`, and the Settings window frame in `settings-window.json`.
+- **Preferences:** the Tauri build keeps `preferences.json` in the platform data directory under `LumaClock/` — `~/Library/Application Support/LumaClock/` on macOS, `%APPDATA%\LumaClock\` on Windows, `~/.local/share/LumaClock/` on Linux — including `savedStyles`, `activeStyleID` and recent colors/fonts. The clock's last top-left position is stored next to it in `window.json`, and the Settings window frame in `settings-window.json`. The Swift build keeps the same preferences in `UserDefaults` under `com.lumaclock.app`.
 - **Network:** none. No analytics, crash reporting, accounts or update checks.
 - **Permissions:** none requested. No Accessibility, Screen Recording, Camera, Microphone or Full Disk Access entitlements.
 - **Reset everything:** quit LumaClock and delete the `LumaClock` folder in the data directory above. The in-app **Reset to Defaults** button restores settings but keeps your language, saved custom colors, saved styles, recent system fonts and the clock's position.
@@ -283,11 +304,21 @@ clock/
 │   ├── i18n.ts                    # English and Simplified Chinese copy
 │   ├── api.ts / state.tsx / types.ts
 │   └── styles.css                 # Light and dark themes
+├── swift/                         # Native macOS app (Swift 6, AppKit + SwiftUI settings)
+│   ├── Package.swift
+│   ├── Sources/                   # LumaClock entry + LumaClockKit (App, Clock, Models,
+│   │                              # Settings, Store, Diagnostics)
+│   ├── Tests/LumaClockTests/      # 68 unit tests
+│   ├── Resources/                 # Info.plist, AppIcon.icns, icon_1024.png
+│   ├── scripts/                   # build_app.sh, make_icon.sh, render_screenshots.sh
+│   ├── Makefile                   # app, run, test, diagnostics, render, icon, clean
+│   └── README.md / README.zh-CN.md  # Native-build notes
+├── scripts/set-version.sh         # Bump / check the shared version across both builds
 ├── public/icon.png
 ├── index.html                     # ?view=clock and ?view=settings entry
 ├── docs/                          # Icon and screenshots
-├── .github/workflows/release.yml  # Tests, cross-platform builds, Releases (this branch)
-├── Makefile
+├── .github/workflows/release.yml  # Shared CI: tests, Swift + Tauri builds, Releases
+├── Makefile                       # Root targets for both builds
 ├── LICENSE
 ├── README.md
 └── README.zh-CN.md
@@ -295,6 +326,7 @@ clock/
 
 A few design decisions keep the app small and predictable:
 
+- **Two implementations, one version.** The Tauri and Swift builds live side by side on `main` and share one version number (`scripts/set-version.sh <version>` updates every manifest; `--check` verifies them in CI). macOS is published as both a `-swift` and a `-tauri` archive, and Windows/Linux use the Tauri build.
 - **Pure core crate.** Every rule — presets, saved styles, palette, weight resolution, time formatting, preset-position and edge-resize geometry, deep-link parsing and launch-option parsing — lives in `lumaclock-core`, with no Tauri or UI dependencies, and is covered by 18 unit tests. The backend and the frontend both mirror those rules.
 - **Single source of truth in the backend.** `Store` owns one `ClockPreferences` value and persists it as JSON on every change. Each mutation broadcasts `preferences-changed` to both windows, rebuilds the tray menu and updates the native glass effect, so the clock, Settings and the tray never disagree.
 - **Two views, one frontend bundle.** `index.html?view=clock` renders the floating clock and `index.html?view=settings` renders Settings. The clock window starts hidden; once the frontend measures its natural size it calls `resize_clock`, and the backend places the window (saved origin or the primary display's top-right spot), sizes it and shows it in one step.
@@ -306,51 +338,62 @@ A few design decisions keep the app small and predictable:
 ## Development
 
 ```bash
+# Tauri build (repository root)
 npm install
 npm run tauri dev      # Vite dev server + debug app
 npm run build          # tsc --noEmit && vite build → dist-ui/
 npm run tauri build    # release bundles for the current platform
 cargo test --manifest-path crates/lumaclock-core/Cargo.toml   # 18 core unit tests
 
-# Automation modes (isolated temp data directory, never touch real settings)
+# Tauri automation modes (isolated temp data directory, never touch real settings)
 BIN=src-tauri/target/release/bundle/macos/LumaClock.app/Contents/MacOS/LumaClock
 $BIN --diagnostics                                   # 73 headless PASS/FAIL checks
 $BIN --render /tmp/lumaclock-render                  # 21 PNG snapshots (macOS)
 $BIN --profile 10 --settings --profile-close-settings
 $BIN --export-icon /tmp/lumaclock-icon.png
+
+# Native Swift build (swift/)
+cd swift
+swift test --disable-sandbox                         # 68 unit tests
+make app && make diagnostics                         # build + 102 runtime checks
 ```
 
 | Make target | Effect |
 | --- | --- |
-| `make app` | Build the macOS release app bundle and ad-hoc sign it |
-| `make run` | Build and open the macOS app bundle |
-| `make dev` | Run in development mode |
-| `make test` | Rust core unit tests + frontend type-check/build |
-| `make clean` | Remove `dist-ui/` and `src-tauri/target/` |
+| `make app` | Build the Tauri macOS release app bundle and ad-hoc sign it |
+| `make run` | Build and open the Tauri macOS app bundle |
+| `make dev` | Run the Tauri app in development mode |
+| `make test` | Tauri core unit tests + frontend type-check/build, then Swift unit tests on macOS |
+| `make test-tauri` / `make test-swift` | Run only the Tauri or only the Swift test suite |
+| `make swift-app` / `make swift-run` | Build (and open) the native Swift macOS app bundle |
+| `make swift-diagnostics` | Run the 102 Swift runtime checks against the built app |
+| `make clean` | Remove frontend, Rust and Swift build artifacts |
 
-**Test coverage:** the 18 Rust unit tests cover time formatting (24/12-hour, midnight/noon, English and Chinese dates), edge-resize geometry (anchors, proportional scaling, clamping, monotonicity for all eight edges), preset-position geometry (all nine anchors, exact centring, edge margins, oversized clamping, secondary-display origins, grid coordinates, localized names), preferences (defaults, round-trip, legacy payloads, normalization, weight resolution, preset isolation, reset semantics), built-in palette completeness and uniqueness, recent custom-color history (append, dedupe, 20-entry cap, removal), RGB / hex input parsing, font/weight resolution, saved styles (saving the current look, switching back after a preset, editing clears the active style, updating in place, rename/delete/12-style cap, normalization and stale-id cleanup, survival across reset), `lumaclock://` deep-link parsing and CLI launch-option parsing. The frontend is type-checked with `tsc --noEmit` and built by Vite on every CI run; on macOS `--diagnostics` runs 73 headless checks against the real app.
+The Swift package also has its own targets in `swift/Makefile` (`app`, `run`, `test`, `diagnostics`, `render`, `icon`, `clean`).
 
-**Continuous integration & releases:** [`.github/workflows/release.yml`](.github/workflows/release.yml) runs on every push to `main` or `tauri-rewrite`, every `v*` tag, pull requests and manual dispatches. A test job runs the core unit tests and the frontend build on Ubuntu; a build matrix then produces bundles on `macos-15` (arm64), `macos-15-intel` (x86_64), `windows-latest` (x64, NSIS installer) and `ubuntu-22.04` (x64, AppImage and `.deb`), and:
+**Test coverage:** the 18 Rust unit tests cover time formatting (24/12-hour, midnight/noon, English and Chinese dates), edge-resize geometry (anchors, proportional scaling, clamping, monotonicity for all eight edges), preset-position geometry (all nine anchors, exact centring, edge margins, oversized clamping, secondary-display origins, grid coordinates, localized names), preferences (defaults, round-trip, legacy payloads, normalization, weight resolution, preset isolation, reset semantics), built-in palette completeness and uniqueness, recent custom-color history (append, dedupe, 20-entry cap, removal), RGB / hex input parsing, font/weight resolution, saved styles (saving the current look, switching back after a preset, editing clears the active style, updating in place, rename/delete/12-style cap, normalization and stale-id cleanup, survival across reset), `lumaclock://` deep-link parsing and CLI launch-option parsing. The frontend is type-checked with `tsc --noEmit` and built by Vite on every CI run; on macOS `--diagnostics` runs 73 headless checks against the real Tauri app. The native Swift build adds 68 unit tests and 102 runtime diagnostics covering the same feature set; see [`swift/README.md`](swift/README.md) for the full breakdown.
 
-- a push to `tauri-rewrite` refreshes the rolling **Nightly** pre-release tagged `nightly-tauri`, with assets prefixed `LumaClock-nightly-tauri-`; `main` keeps its own `nightly` pre-release (`LumaClock-nightly-` assets) from the Swift workflow, so the two branches never overwrite each other's builds;
-- pushing a version tag such as `v2.0.1` publishes a GitHub Release titled `LumaClock 2.0.1 (Tauri)`, merges the tag version into the Tauri config for that build (so every platform reports the released version), and attaches all assets named `LumaClock-2.0.1-…` plus `SHA256SUMS.txt`. Tags with a pre-release suffix such as `v2.0.0-beta.1` are published as GitHub pre-releases.
+**Continuous integration & releases:** [`.github/workflows/release.yml`](.github/workflows/release.yml) runs on every push to `main`, every `v*` tag, pull requests and manual dispatches. A test job runs the core unit tests, the frontend build and `scripts/set-version.sh --check` on Ubuntu; a Tauri build matrix then produces bundles on `macos-15` (arm64), `macos-15-intel` (x86_64), `windows-latest` (x64, NSIS installer) and `ubuntu-22.04` (x64, AppImage and `.deb`), while a Swift matrix builds the native app on `macos-15` and `macos-15-intel` (running the unit tests and, on arm64, the runtime diagnostics), and:
+
+- a push to `main` refreshes the rolling **Nightly** pre-release (`nightly`) with all six assets: both macOS builds (Swift and Tauri) and the Windows/Linux Tauri installers;
+- pushing a version tag such as `v2.0.2` publishes one GitHub Release titled `LumaClock 2.0.2`, merges the tag version into the Tauri config and stamps it into the Swift `Info.plist` for that build (so every platform reports the released version), and attaches `LumaClock-2.0.2-macOS-<arch>-swift.zip`, `LumaClock-2.0.2-macOS-<arch>-tauri.zip`, the Windows/Linux Tauri assets and `SHA256SUMS.txt`. Tags with a pre-release suffix such as `v2.1.0-beta.1` are published as GitHub pre-releases.
 
 ```bash
-git tag v2.0.1
-git push origin v2.0.1   # builds and publishes the release
+git tag v2.0.2
+git push origin v2.0.2   # builds and publishes the release
 ```
 
-Pull requests run the same tests and builds but never publish anything. The workflow uses the built-in `GITHUB_TOKEN` with `contents: write` on the release job, so no extra secrets are required. To ship notarized macOS builds later, add Developer ID signing and `xcrun notarytool` steps after the bundle is built; the packaging steps already keep the bundle intact with `ditto`.
+Pull requests run the same tests and builds but never publish anything. The workflow uses the built-in `GITHUB_TOKEN` with `contents: write` on the release job, so no extra secrets are required. To ship notarized macOS builds later, add Developer ID signing and `xcrun notarytool` steps after the bundles are built; the packaging steps already keep the app bundles intact with `ditto`.
 
-> **Version lines & branch layout:** `main` holds the original native Swift/AppKit implementation (1.x, currently `v1.0.1`) together with its own `Build & Release` workflow; `tauri-rewrite` holds the Tauri v2 rewrite (2.x, starting at `v2.0.0`) with the `Build & Release (Tauri)` workflow described above. Tags are shared across the repository, so the two lines use separate version ranges and separate Nightly tags (`nightly` vs `nightly-tauri`); the two branches coexist independently.
+> **Repository layout & versioning:** both implementations live on `main` — the Tauri project at the repository root and the native Swift package under `swift/`. They share one version number (currently 2.0.2): `scripts/set-version.sh <version>` updates every manifest, `swift/Resources/Info.plist` and `swift/Sources/LumaClockKit/Models/AppInfo.swift` together, and CI verifies they agree. A release is one tag, one GitHub Release, and two macOS builds plus the Windows/Linux Tauri builds.
 
 ## Contributing
 
 Issues and pull requests are welcome. A few guidelines keep the project coherent:
 
-1. Run `make test` (or `cargo test --manifest-path crates/lumaclock-core/Cargo.toml` and `npm run build`) before opening a PR.
-2. Add new interface copy to both English and Simplified Chinese in `src/i18n.ts`, and native menu strings in `src-tauri/src/tray.rs`.
-3. Keep the clock window borderless, transparent, always-on-top and free of chrome; window-level behaviour belongs in `src-tauri/src/window.rs` / `platform.rs`.
+1. Run `make test` (Tauri core tests + frontend build, plus the Swift unit tests on macOS) before opening a PR.
+2. Add new interface copy to both English and Simplified Chinese in `src/i18n.ts` and `src-tauri/src/tray.rs` (Tauri), and in `swift/Sources/LumaClockKit/Models/L10n.swift` (Swift). Changes that affect behaviour should normally land in both implementations so they stay at feature parity.
+3. Keep the clock window borderless, transparent, always-on-top and free of chrome; window-level behaviour belongs in `src-tauri/src/window.rs` / `platform.rs` (Tauri) and `swift/Sources/LumaClockKit/Clock/` (Swift).
 4. Keep the runtime offline and free of telemetry.
 5. Keep pull requests focused; small, reviewable changes are merged fastest.
 
@@ -366,7 +409,7 @@ In short: MIT-style permissive terms — use, copy, modify, merge, publish, dist
 
 > **Note:** MITNC-1.0 is **source-available**, not OSI-approved open source, because the Open Source Definition forbids restrictions targeting specific persons or organizations (OSD §5). It is derived from MIT. This summary is not legal advice; read the [full license](LICENSE) or consult counsel for your jurisdiction. If you fork the project, replace the copyright line in `LICENSE` with your own name or organization.
 
-LumaClock is built with open-source software — Tauri, React, Vite and their dependencies (see `package.json` and `Cargo.lock`). The typefaces it offers are system fonts supplied by your operating system. LumaClock is an independent project and is not affiliated with Apple Inc. or Microsoft Corporation; macOS and Windows are trademarks of their respective owners, and Linux is the registered trademark of Linus Torvalds.
+LumaClock is built with open-source software — Tauri, React, Vite and their dependencies (see `package.json` and `Cargo.lock`) — for the cross-platform build; the native Swift build uses only Apple frameworks. The typefaces it offers are system fonts supplied by your operating system. LumaClock is an independent project and is not affiliated with Apple Inc. or Microsoft Corporation; macOS and Windows are trademarks of their respective owners, and Linux is the registered trademark of Linus Torvalds.
 
 ---
 

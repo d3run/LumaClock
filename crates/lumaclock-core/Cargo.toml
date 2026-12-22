@@ -1,6 +1,6 @@
 [package]
 name = "lumaclock-core"
-version = "2.0.1"
+version = "2.0.2"
 edition = "2021"
 license = "LicenseRef-MITNC-1.0"
 description = "Platform-independent models and geometry for LumaClock"
