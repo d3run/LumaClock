@@ -105,6 +105,12 @@ jobs:
     permissions:
       contents: write
     steps:
+      # gh release needs a git checkout to resolve the repository and target commit.
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
       - name: Download app archives
         uses: actions/download-artifact@v8
         with:
