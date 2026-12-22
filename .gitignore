@@ -6,3 +6,11 @@ DerivedData/
 xcuserdata/
 *.xcuserstate
 *.xcresult
+
+# Tauri / web frontend
+node_modules/
+dist-ui/
+target/
+src-tauri/target/
+src-tauri/gen/
+crates/lumaclock-core/Cargo.lock
