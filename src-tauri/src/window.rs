@@ -1,12 +1,12 @@
-use crate::state::AppState;
+use crate::state::{AppState, SettingsWindowFrame};
 use lumaclock_core::{
-    ClockBackgroundStyle, ClockPositionGeometry, ClockPreferences, ClockScreenAnchor,
-    SavedStylePosition,
+    AppLanguage, ClockBackgroundStyle, ClockPositionGeometry, ClockPreferences,
+    ClockScreenAnchor, SavedStylePosition, SettingsTab,
 };
 use std::sync::atomic::Ordering;
 use tauri::{
-    AppHandle, LogicalPosition, LogicalSize, Manager, Monitor, Size, WebviewUrl, WebviewWindow,
-    WebviewWindowBuilder,
+    AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Monitor, Size, WebviewUrl,
+    WebviewWindow, WebviewWindowBuilder,
 };
 
 pub const CLOCK_LABEL: &str = "clock";
@@ -94,6 +94,12 @@ fn current_work_area(window: &WebviewWindow) -> ScreenRect {
         .flatten()
         .map(|monitor| monitor_work_area(&monitor))
         .unwrap_or_else(|| primary_work_area(window))
+}
+
+/// Logical work area `(x, y, width, height)` of the display the clock occupies.
+pub fn current_work_area_logical(window: &WebviewWindow) -> (f64, f64, f64, f64) {
+    let rect = current_work_area(window);
+    (rect.x, rect.y, rect.width, rect.height)
 }
 
 fn anchor_origin(
@@ -211,31 +217,149 @@ pub fn create_clock_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     Ok(window)
 }
 
-pub fn create_settings_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
+/// Title of the Settings window in the active interface language.
+pub fn settings_window_title(language: AppLanguage) -> &'static str {
+    match language {
+        AppLanguage::English => "LumaClock Settings",
+        AppLanguage::SimplifiedChinese => "LumaClock 设置",
+    }
+}
+
+const SETTINGS_DEFAULT_WIDTH: f64 = 920.0;
+const SETTINGS_DEFAULT_HEIGHT: f64 = 720.0;
+const SETTINGS_MIN_WIDTH: f64 = 860.0;
+const SETTINGS_MIN_HEIGHT: f64 = 620.0;
+
+fn settings_url(tab: SettingsTab) -> String {
+    match tab {
+        SettingsTab::Appearance => "index.html?view=settings".to_string(),
+        other => format!("index.html?view=settings&tab={}", other.as_str()),
+    }
+}
+
+/// Clamps a saved Settings frame into the work area of the display it overlaps
+/// most. Returns `None` when the frame is not meaningfully visible on any display.
+fn on_screen_frame(window: &WebviewWindow, frame: SettingsWindowFrame) -> Option<SettingsWindowFrame> {
+    let rect = ScreenRect {
+        x: frame.x,
+        y: frame.y,
+        width: frame.width,
+        height: frame.height,
+    };
+    let monitors = window.available_monitors().ok().unwrap_or_default();
+    let work = if monitors.is_empty() {
+        primary_work_area(window)
+    } else {
+        let mut best: Option<(f64, ScreenRect)> = None;
+        for monitor in &monitors {
+            let area = monitor_frame(monitor).intersection_area(&rect);
+            if area > 0.0 && best.map_or(true, |(best_area, _)| area > best_area) {
+                best = Some((area, monitor_work_area(monitor)));
+            }
+        }
+        best?.1
+    };
+    let overlap_width = (frame.x + frame.width).min(work.x + work.width) - frame.x.max(work.x);
+    let overlap_height = (frame.y + frame.height).min(work.y + work.height) - frame.y.max(work.y);
+    if overlap_width < 160.0 || overlap_height < 120.0 {
+        return None;
+    }
+    let width = frame.width.clamp(SETTINGS_MIN_WIDTH, work.width);
+    let height = frame.height.clamp(SETTINGS_MIN_HEIGHT, work.height);
+    let x = frame.x.max(work.x).min(work.x + work.width - width);
+    let y = frame.y.max(work.y).min(work.y + work.height - height);
+    Some(SettingsWindowFrame {
+        x,
+        y,
+        width,
+        height,
+    })
+}
+
+pub fn create_settings_window(
+    app: &AppHandle,
+    tab: SettingsTab,
+    language: AppLanguage,
+) -> tauri::Result<WebviewWindow> {
     let window = WebviewWindowBuilder::new(
         app,
         SETTINGS_LABEL,
-        WebviewUrl::App("index.html?view=settings".into()),
+        WebviewUrl::App(settings_url(tab).into()),
     )
-    .title("LumaClock Settings")
-    .inner_size(920.0, 720.0)
-    .min_inner_size(860.0, 620.0)
+    .title(settings_window_title(language))
+    .inner_size(SETTINGS_DEFAULT_WIDTH, SETTINGS_DEFAULT_HEIGHT)
+    .min_inner_size(SETTINGS_MIN_WIDTH, SETTINGS_MIN_HEIGHT)
     .resizable(true)
     .center()
     .build()?;
+    if let Some(frame) = app
+        .state::<AppState>()
+        .saved_settings_frame()
+        .and_then(|frame| on_screen_frame(&window, frame))
+    {
+        let _ = window.set_size(Size::Logical(LogicalSize::new(frame.width, frame.height)));
+        let _ = window.set_position(LogicalPosition::new(frame.x, frame.y));
+    }
     Ok(window)
 }
 
 pub fn show_settings(app: &AppHandle) {
+    show_settings_with_tab(app, None);
+}
+
+/// Shows the Settings window, optionally selecting a tab (creating the window
+/// with that tab when it does not exist yet).
+pub fn show_settings_with_tab(app: &AppHandle, tab: Option<SettingsTab>) {
     if let Some(window) = app.get_webview_window(SETTINGS_LABEL) {
         let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();
+        if let Some(tab) = tab {
+            let _ = window.emit("select-tab", tab.as_str());
+        }
         return;
     }
-    if let Ok(window) = create_settings_window(app) {
+    let language = app
+        .state::<AppState>()
+        .store
+        .lock()
+        .unwrap()
+        .preferences
+        .language;
+    if let Ok(window) = create_settings_window(app, tab.unwrap_or_default(), language) {
         let _ = window.set_focus();
     }
+}
+
+/// Updates the Settings window title after a language change.
+pub fn update_settings_title(app: &AppHandle, language: AppLanguage) {
+    if let Some(window) = app.get_webview_window(SETTINGS_LABEL) {
+        let _ = window.set_title(settings_window_title(language));
+    }
+}
+
+/// Persists the Settings window's current frame after a move or resize. The
+/// origin is the outer top-left corner; the size is the inner (content) size so
+/// restoring it never accumulates title bar height.
+pub fn record_settings_frame(app: &AppHandle) {
+    let Some(window) = app.get_webview_window(SETTINGS_LABEL) else {
+        return;
+    };
+    let scale = window.scale_factor().unwrap_or(1.0);
+    let scale = if scale > 0.0 { scale } else { 1.0 };
+    let (Ok(position), Ok(size)) = (window.outer_position(), window.inner_size()) else {
+        return;
+    };
+    let frame = SettingsWindowFrame {
+        x: f64::from(position.x) / scale,
+        y: f64::from(position.y) / scale,
+        width: f64::from(size.width) / scale,
+        height: f64::from(size.height) / scale,
+    };
+    if frame.width < 100.0 || frame.height < 100.0 {
+        return;
+    }
+    app.state::<AppState>().set_settings_frame(frame);
 }
 
 /// The clock's current top-left origin in logical screen coordinates.
@@ -297,7 +421,13 @@ pub fn resize_clock(app: &AppHandle, width: f64, height: f64) {
         let _ = window.set_position(LogicalPosition::new(origin.x, origin.y));
         state.set_position(origin);
     } else if let Some(origin) = current_clock_origin(app) {
-        state.set_position(origin);
+        // Keep the top-left corner fixed while the face changes size, but never let
+        // the clock grow past the edge of the display it sits on.
+        let clamped = clamp_origin(origin, width, height, current_work_area(&window));
+        if (clamped.x - origin.x).abs() > 0.01 || (clamped.y - origin.y).abs() > 0.01 {
+            let _ = window.set_position(LogicalPosition::new(clamped.x, clamped.y));
+        }
+        state.set_position(clamped);
     }
     if !window.is_visible().unwrap_or(false) {
         let _ = window.show();

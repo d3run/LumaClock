@@ -1,11 +1,14 @@
 name: Build & Release
 
-# Every push to main (and every manual run) refreshes the rolling "Nightly"
-# pre-release; pushing a v* tag publishes a versioned GitHub Release. Pull requests
-# only run the test + build checks and never publish anything.
+# Tauri rewrite branch workflow. Every push to main or tauri-rewrite (and every
+# manual run) refreshes a rolling "Nightly" pre-release: `nightly` for main and
+# `nightly-<branch>` for feature branches such as `tauri-rewrite`, so the Swift
+# workflow on main and this one never overwrite each other. Pushing a v* tag
+# publishes a versioned GitHub Release. Pull requests only run the test + build
+# checks and never publish anything.
 on:
   push:
-    branches: [main]
+    branches: [main, tauri-rewrite]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
@@ -218,11 +221,19 @@ jobs:
             TITLE="LumaClock ${VERSION}"
             CHANNEL="tag"
           else
-            TAG="nightly"
             VERSION="nightly"
             PREFIX="LumaClock-nightly"
-            TITLE="LumaClock Nightly (${GITHUB_SHA:0:7})"
             CHANNEL="nightly"
+            if [[ "${GITHUB_REF_NAME}" == "main" ]]; then
+              TAG="nightly"
+              TITLE="LumaClock Nightly (${GITHUB_SHA:0:7})"
+            else
+              # Feature branches (such as tauri-rewrite) get their own rolling
+              # pre-release so they never overwrite the Swift Nightly from main.
+              BRANCH="${GITHUB_REF_NAME//\//-}"
+              TAG="nightly-${BRANCH}"
+              TITLE="LumaClock Nightly (${BRANCH}, ${GITHUB_SHA:0:7})"
+            fi
           fi
 
           mkdir -p upload
@@ -296,11 +307,11 @@ jobs:
                 --title "$TITLE" --notes-file notes.md --verify-tag
             fi
           else
-            if gh release view nightly >/dev/null 2>&1; then
-              gh release edit nightly --target "$GITHUB_SHA" --title "$TITLE" --notes-file notes.md --prerelease
-              gh release upload nightly "${ASSETS[@]}" --clobber
+            if gh release view "$TAG" >/dev/null 2>&1; then
+              gh release edit "$TAG" --target "$GITHUB_SHA" --title "$TITLE" --notes-file notes.md --prerelease
+              gh release upload "$TAG" "${ASSETS[@]}" --clobber
             else
-              gh release create nightly "${ASSETS[@]}" \
+              gh release create "$TAG" "${ASSETS[@]}" \
                 --target "$GITHUB_SHA" --title "$TITLE" --notes-file notes.md --prerelease
             fi
           fi

@@ -15,11 +15,21 @@ pub struct Store {
     prefs_path: PathBuf,
 }
 
+/// Directory holding `preferences.json`, `window.json` and `settings-window.json`.
+/// Diagnostics, render and profile runs point `LUMACLOCK_DATA_DIR` at a temporary
+/// directory so they never touch the user's real settings.
+pub fn data_dir() -> PathBuf {
+    if let Some(dir) = std::env::var_os("LUMACLOCK_DATA_DIR") {
+        return PathBuf::from(dir);
+    }
+    dirs::data_dir()
+        .unwrap_or_else(|| PathBuf::from("."))
+        .join("LumaClock")
+}
+
 impl Store {
     pub fn load() -> Self {
-        let data_dir = dirs::data_dir()
-            .unwrap_or_else(|| PathBuf::from("."))
-            .join("LumaClock");
+        let data_dir = data_dir();
         let _ = fs::create_dir_all(&data_dir);
         let prefs_path = data_dir.join("preferences.json");
         let fonts = FontCatalog::load();

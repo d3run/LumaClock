@@ -46,6 +46,8 @@ export function AppProvider({
         unlisten = await subscribePreferences((next) => {
           if (active) setPrefs(next);
         });
+        // Lets automation modes (`--diagnostics`, `--render`) wait for a ready window.
+        await call("frontend_ready").catch(() => {});
       } catch (err) {
         if (active) setError(String(err));
       }

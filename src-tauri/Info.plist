@@ -5,5 +5,17 @@
   <!-- Menu-bar-only agent: no Dock icon and absent from Cmd-Tab. -->
   <key>LSUIElement</key>
   <true/>
+  <!-- lumaclock:// deep links (settings, preset/<id>, reset-position). -->
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLName</key>
+      <string>com.lumaclock.app</string>
+      <key>CFBundleURLSchemes</key>
+      <array>
+        <string>lumaclock</string>
+      </array>
+    </dict>
+  </array>
 </dict>
 </plist>

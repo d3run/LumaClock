@@ -4,12 +4,15 @@ use tauri::WebviewWindow;
 pub fn configure_clock_window(window: &WebviewWindow) {
     #[cfg(target_os = "macos")]
     {
-        use objc2_app_kit::{NSWindow, NSWindowCollectionBehavior};
+        use objc2_app_kit::{NSStatusWindowLevel, NSWindow, NSWindowCollectionBehavior};
         if let Ok(ptr) = window.ns_window() {
             // SAFETY: Tauri owns the NSWindow for the lifetime of the window; the pointer
             // is valid here and we only call main-thread AppKit setters.
             let ns_window: &NSWindow = unsafe { &*(ptr as *const NSWindow) };
             ns_window.setHidesOnDeactivate(false);
+            // Same level as the original NSPanel: above ordinary floating windows and
+            // alongside full-screen apps.
+            ns_window.setLevel(NSStatusWindowLevel);
             ns_window.setCollectionBehavior(
                 NSWindowCollectionBehavior::CanJoinAllSpaces
                     | NSWindowCollectionBehavior::FullScreenAuxiliary

@@ -12,7 +12,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-red.svg" alt="许可证：MITNC-1.0" /></a>
   <img src="https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20Linux-black.svg" alt="平台：macOS、Windows、Linux" />
   <img src="https://img.shields.io/badge/Tauri-2-24C8DB.svg" alt="Tauri 2" />
-  <img src="https://img.shields.io/badge/Rust%20core-16%20tests%20passing-brightgreen.svg" alt="Rust 核心：16 项测试通过" />
+  <img src="https://img.shields.io/badge/Rust%20core-18%20tests%20passing-brightgreen.svg" alt="Rust 核心：18 项测试通过" />
   <img src="https://img.shields.io/badge/UI-React%2019%20%2B%20TypeScript-3178C6.svg" alt="界面：React 19 + TypeScript" />
 </p>
 
@@ -32,7 +32,7 @@ LumaClock 在桌面上放一只克制、无边框的 `HH:mm:ss` 时钟。它没�
 
 ## 下载安装
 
-已构建好的版本发布在 [Releases](../../releases) 页面。每次推送到 `main` 都会刷新滚动的 **Nightly** 预发布版本，推送 `v*` 标签则会发布正式版本：
+已构建好的版本发布在 [Releases](../../releases) 页面。每次推送到 `tauri-rewrite` 分支都会刷新本分支滚动的 **Nightly** 预发布版本（标签 `nightly-tauri`，与 `main` 上 Swift 版本的 `nightly` 相互独立），推送 `v*` 标签则会发布正式版本：
 
 | 平台 | 下载文件 |
 | --- | --- |
@@ -58,7 +58,7 @@ sudo apt install ./LumaClock-*.deb
 
 点击菜单栏 / 系统托盘中的 LumaClock 图标即可打开设置，时钟会出现在主屏幕右上角。
 
-发布包由 GitHub Actions 在 macOS 15（Apple Silicon）、macOS 15 Intel、Windows 与 Ubuntu 22.04 运行器上构建——见 [`.github/workflows/release.yml`](.github/workflows/release.yml)。每次构建都会先运行 Rust 核心单元测试与前端类型检查 / 构建再打包，每个 Release 都附带 `SHA256SUMS.txt` 校验文件。
+发布包由 GitHub Actions 在 macOS 15（Apple Silicon）、macOS 15 Intel、Windows 与 Ubuntu 22.04 运行器上构建——见 [`.github/workflows/release.yml`](.github/workflows/release.yml)。每次构建都会先运行 Rust 核心单元测试与前端类型检查 / 构建再打包，每个 Release 都附带 `SHA256SUMS.txt` 校验文件。两个分支并存：`main` 保留原 Swift/AppKit v1.0.0 及其自己的 workflow 文件，`tauri-rewrite` 则包含 Tauri v2 重写版本与本 workflow。
 
 ## 为什么选择 LumaClock？
 
@@ -152,9 +152,46 @@ make test    # Rust 核心单元测试 + 前端类型检查 / 构建
 | **锁定位置** | 「设置 → 通用 → 锁定位置」或快捷菜单。锁定后无法移动与缩放，但右键仍可打开菜单解锁。 |
 | **移动到预置位置** | 快捷菜单 →「移动到位置」选择九个位置之一，或点击「设置 → 通用 → 位置」中的 3 × 3 网格。时钟会在它当前所在的显示器内移动。 |
 | **保存与切回样式** | 设置 → 外观 →「我的样式」→「将当前保存为样式」，或在时钟上右击 →「外观预设」→ 选择已保存的样式。右击样式卡片可用当前外观更新、重命名或删除。 |
-| **退出** | 快捷菜单 →「退出 LumaClock」。 |
+| **退出** | 快捷菜单 →「退出 LumaClock」；设置窗口聚焦时也可按 `⌘Q`。 |
 
-在 macOS 上，LumaClock 以仅菜单栏代理（`LSUIElement`）方式运行，因此没有程序坞图标，也不会出现在 `⌘Tab` 切换器中；在 Windows 与 Linux 上它驻留在系统托盘，时钟不占任务栏。关闭设置窗口不会退出应用。时钟位置会被限制在当前屏幕的可用区域内，不会掉到菜单栏或任务栏下面找不到；跨启动都会记住上次的位置。
+在 macOS 上，LumaClock 以仅菜单栏代理（`LSUIElement`）方式运行，因此没有程序坞图标，也不会出现在 `⌘Tab` 切换器中；在 Windows 与 Linux 上它驻留在系统托盘，时钟不占任务栏。关闭设置窗口不会退出应用。时钟位置会被限制在当前屏幕的可用区域内，不会掉到菜单栏或任务栏下面找不到；跨启动都会记住上次的位置。设置窗口聚焦时，macOS 菜单栏会提供 **LumaClock**（关于、设置 `⌘,`、隐藏、退出 `⌘Q`）、**编辑**（撤销、剪切、复制、粘贴、全选）与 **窗口**（关闭 `⌘W`、最小化 `⌘M`）菜单。
+
+## 深度链接与命令行
+
+LumaClock 注册了 `lumaclock://` URL 协议（macOS 通过 `CFBundleURLTypes`；Windows 与 Linux 通过 deep-link 插件）：
+
+| 链接 | 效果 |
+| --- | --- |
+| `lumaclock://settings` | 打开（或聚焦）设置窗口 |
+| `lumaclock://preset/<id>` | 应用精选预设——`mist`、`minimal`、`amber`、`neon`、`paper` 或 `ink` |
+| `lumaclock://reset-position` | 把时钟移回当前显示器右上角的位置 |
+
+```bash
+open "lumaclock://preset/neon"      # macOS
+LumaClock "lumaclock://settings"    # 也可以直接作为命令行参数传入
+```
+
+链接在冷启动和运行中都有效；再次启动应用时参数会被转发给正在运行的实例（单实例）。
+
+程序同时支持与原 Swift 版本一致的自动化参数：
+
+| 参数 | 效果 |
+| --- | --- |
+| `--settings`、`-s` | 启动时打开设置窗口 |
+| `--tab <appearance\|typography\|time\|general>`（或 `--tab=…`） | 选中设置页的对应标签 |
+| `--diagnostics` | 对真实应用执行无界面 PASS/FAIL 检查，并以 `0`/`1` 退出 |
+| `--render <dir>`（或 `--render=…`） | 用真实 WebView 把设置页各标签与悬浮时钟渲染成 PNG（macOS） |
+| `--profile <seconds>`（或 `--profile=…`） | 测量稳态 CPU、唤醒次数与内存占用；可选 `--profile-label <名称>` 与 `--profile-close-settings`（macOS） |
+| `--export-icon <path>`（或 `--export-icon=…`） | 将 1024 × 1024 应用图标 PNG 写入指定路径后退出 |
+
+`--diagnostics`、`--render` 与 `--profile` 始终使用临时数据目录运行，不会读取或修改你真实的偏好设置、已保存样式与窗口位置。
+
+```bash
+LumaClock --diagnostics
+LumaClock --render /tmp/lumaclock-render
+LumaClock --profile 10 --settings --profile-close-settings
+LumaClock --export-icon /tmp/lumaclock-icon.png
+```
 
 ## 界面截图
 
@@ -200,7 +237,7 @@ make test    # Rust 核心单元测试 + 前端类型检查 / 构建
 
 LumaClock 把所有数据保存在本地，不连接任何外部服务。
 
-- **偏好设置：** 保存在平台数据目录下 `LumaClock/` 中的 `preferences.json`——macOS 为 `~/Library/Application Support/LumaClock/`，Windows 为 `%APPDATA%\LumaClock\`，Linux 为 `~/.local/share/LumaClock/`——包含 `savedStyles`、`activeStyleID` 以及最近使用的颜色与字体。时钟上次的左上角位置保存在同目录的 `window.json` 中。
+- **偏好设置：** 保存在平台数据目录下 `LumaClock/` 中的 `preferences.json`——macOS 为 `~/Library/Application Support/LumaClock/`，Windows 为 `%APPDATA%\LumaClock\`，Linux 为 `~/.local/share/LumaClock/`——包含 `savedStyles`、`activeStyleID` 以及最近使用的颜色与字体。时钟上次的左上角位置保存在同目录的 `window.json` 中，设置窗口的位置与大小保存在 `settings-window.json` 中。
 - **网络：** 无。没有统计、崩溃上报、账号或更新检查。
 - **权限：** 不申请任何权限。不需要辅助功能、屏幕录制、相机、麦克风或完全磁盘访问权限。
 - **彻底重置：** 退出 LumaClock 后删除上述数据目录中的 `LumaClock` 文件夹即可。应用内的「恢复默认设置」会恢复所有设置，但保留当前语言、已保存的自定义颜色、已保存的样式、最近使用的系统字体与时钟位置。
@@ -212,26 +249,30 @@ clock/
 ├── crates/
 │   └── lumaclock-core/            # 纯 Rust 模型——不依赖界面与平台
 │       └── src/                   # 偏好设置、预设、已保存样式、色板、颜色、
-│                                  # 字体与字重、时间格式化、预置位置与边缘缩放几何
-│                                  # （16 项单元测试）
+│                                  # 字体与字重、时间格式化、预置位置与边缘缩放几何、
+│                                  # 深度链接与启动参数（18 项单元测试）
 ├── src-tauri/                     # Tauri v2 后端（lumaclock_lib）
 │   ├── src/
-│   │   ├── lib.rs                 # 应用装配：插件、窗口、托盘、菜单事件
-│   │   ├── window.rs              # 时钟 / 设置窗口、位置、边缘缩放、玻璃效果、显示器工作区
-│   │   ├── tray.rs                # 托盘图标与原生快捷菜单（英文 / 中文）
+│   │   ├── lib.rs                 # 应用装配：插件、深度链接、窗口、托盘、菜单事件
+│   │   ├── window.rs              # 时钟 / 设置窗口、位置、窗口框架持久化、边缘缩放、玻璃效果、显示器工作区
+│   │   ├── tray.rs                # 托盘图标、原生快捷菜单与 macOS 应用菜单（英文 / 中文）
 │   │   ├── commands.rs            # IPC 命令与偏好广播
 │   │   ├── store.rs               # ClockPreferences 持久化（preferences.json）
-│   │   ├── state.rs               # AppState：存储、保存的窗口原点、已放置标记
+│   │   ├── state.rs               # AppState：存储、保存的窗口原点与设置窗口框架
+│   │   ├── diagnostics.rs         # --diagnostics 无界面检查
+│   │   ├── render.rs              # --render WKWebView 快照
+│   │   ├── profile.rs             # --profile CPU / 唤醒 / 内存探针
+│   │   ├── export.rs              # --export-icon 1024 px PNG 导出
 │   │   ├── fonts.rs               # 本机字体目录（fontdb）与字重
 │   │   └── platform.rs            # 各平台窗口微调（Spaces、不抢焦点等）
 │   ├── capabilities/              # Tauri 权限范围
-│   ├── icons/                     # 应用与托盘图标
-│   ├── Info.plist                 # macOS 上作为菜单栏代理（LSUIElement）
+│   ├── icons/                     # 应用、1024 px 导出与模板托盘图标
+│   ├── Info.plist                 # macOS 上的 LSUIElement 与 lumaclock:// URL 协议
 │   └── tauri.conf.json
 ├── src/                           # React 19 + TypeScript 前端（Vite）
 │   ├── ClockView.tsx              # 悬浮时钟窗口：拖动、边缘缩放、菜单
 │   ├── ClockFace.tsx              # 时钟与预览共用的钟面组件
-│   ├── SettingsView.tsx           # 设置外壳、侧边栏与预览背景逻辑
+│   ├── SettingsView.tsx           # 设置外壳、侧边栏、预览背景逻辑与标签切换事件
 │   ├── PreviewCard.tsx            # 实时预览与深色 / 浅色切换器
 │   ├── tabs/                      # 外观、字体、时间、通用
 │   ├── components.tsx             # 控件、对话框、取色器、位置网格
@@ -242,8 +283,7 @@ clock/
 ├── public/icon.png
 ├── index.html                     # ?view=clock 与 ?view=settings 入口
 ├── docs/                          # 图标与截图
-├── legacy/                        # 原 Swift/AppKit 实现（仅作参考）
-├── .github/workflows/release.yml  # 测试、跨平台构建与 Release
+├── .github/workflows/release.yml  # 测试、跨平台构建与 Release（本分支）
 ├── Makefile
 ├── LICENSE
 ├── README.md
@@ -252,7 +292,7 @@ clock/
 
 几个让应用保持小巧、行为可预期的设计决定：
 
-- **纯核心库。** 所有规则——预设、已保存样式、色板、字重解析、时间格式化、预置位置与边缘缩放几何——都放在 `lumaclock-core` 中，不依赖 Tauri 或界面，并配有 16 项单元测试。后端与前端各自镜像同一套规则。
+- **纯核心库。** 所有规则——预设、已保存样式、色板、字重解析、时间格式化、预置位置与边缘缩放几何、深度链接解析与启动参数解析——都放在 `lumaclock-core` 中，不依赖 Tauri 或界面，并配有 18 项单元测试。后端与前端各自镜像同一套规则。
 - **后端单一数据源。** `Store` 持有唯一的 `ClockPreferences` 值，并在每次变更时以 JSON 持久化。每次修改都会向两个窗口广播 `preferences-changed`，重建托盘菜单并更新原生玻璃效果，因此时钟、设置页与托盘始终一致。
 - **两个视图，一份前端产物。** `index.html?view=clock` 渲染悬浮时钟，`index.html?view=settings` 渲染设置页。时钟窗口启动时隐藏；前端测量出自身尺寸后调用 `resize_clock`，后端随即完成定位（已保存的原点或主显示器右上角）、设定尺寸并显示窗口。
 - **关键之处交给原生。** 窗口透明、始终置顶、拖动移动、边缘缩放帧、毛玻璃（macOS vibrancy、Windows Acrylic）、托盘图标与两处原生菜单都由操作系统完成；WebView 只负责绘制钟面与设置界面。
@@ -267,7 +307,14 @@ npm install
 npm run tauri dev      # Vite 开发服务器 + 调试版应用
 npm run build          # tsc --noEmit && vite build → dist-ui/
 npm run tauri build    # 为当前平台构建发布包
-cargo test --manifest-path crates/lumaclock-core/Cargo.toml   # 16 项核心单元测试
+cargo test --manifest-path crates/lumaclock-core/Cargo.toml   # 18 项核心单元测试
+
+# 自动化模式（使用独立临时数据目录，不会触碰真实设置）
+BIN=src-tauri/target/release/bundle/macos/LumaClock.app/Contents/MacOS/LumaClock
+$BIN --diagnostics                                   # 72 项无界面 PASS/FAIL 检查
+$BIN --render /tmp/lumaclock-render                  # 21 张 PNG 快照（macOS）
+$BIN --profile 10 --settings --profile-close-settings
+$BIN --export-icon /tmp/lumaclock-icon.png
 ```
 
 | Make 目标 | 作用 |
@@ -278,11 +325,11 @@ cargo test --manifest-path crates/lumaclock-core/Cargo.toml   # 16 项核心单�
 | `make test` | Rust 核心单元测试 + 前端类型检查 / 构建 |
 | `make clean` | 删除 `dist-ui/` 与 `src-tauri/target/` |
 
-**测试覆盖：** 16 项 Rust 单元测试覆盖时间格式化（24/12 小时制、正午与午夜、中英文日期）、边缘缩放几何（锚点、等比缩放、边界钳制、全部 8 个方向的单调性）、预置位置几何（全部九个锚点、精确居中、边距、超大时钟钳制、副屏坐标原点、网格坐标、本地化名称）、偏好设置（默认值、往返序列化、旧版数据兼容、归一化、字重解析、预设隔离、重置语义）、预置色板的完整性与唯一性、最近自定义颜色记录（追加、去重、最多 20 个、移除）、RGB / 十六进制输入解析、字体与字重解析、已保存样式（保存当前外观、切换预设后切回、手动编辑清除选中、原地更新、重命名/删除/12 个上限、归一化与失效 ID 清理、重置后保留）以及本地化文案。前端在每次 CI 中都会通过 `tsc --noEmit` 类型检查并由 Vite 构建。
+**测试覆盖：** 18 项 Rust 单元测试覆盖时间格式化（24/12 小时制、正午与午夜、中英文日期）、边缘缩放几何（锚点、等比缩放、边界钳制、全部 8 个方向的单调性）、预置位置几何（全部九个锚点、精确居中、边距、超大时钟钳制、副屏坐标原点、网格坐标、本地化名称）、偏好设置（默认值、往返序列化、旧版数据兼容、归一化、字重解析、预设隔离、重置语义）、预置色板的完整性与唯一性、最近自定义颜色记录（追加、去重、最多 20 个、移除）、RGB / 十六进制输入解析、字体与字重解析、已保存样式（保存当前外观、切换预设后切回、手动编辑清除选中、原地更新、重命名/删除/12 个上限、归一化与失效 ID 清理、重置后保留）、`lumaclock://` 深度链接解析以及 CLI 启动参数解析。前端在每次 CI 中都会通过 `tsc --noEmit` 类型检查并由 Vite 构建；在 macOS 上 `--diagnostics` 会对真实应用执行 72 项无界面检查。
 
-**持续集成与发布：** [`.github/workflows/release.yml`](.github/workflows/release.yml) 会在每次推送到 `main`、推送 `v*` 标签、提交 Pull Request 以及手动触发时运行。测试任务在 Ubuntu 上运行核心单元测试与前端构建；随后构建矩阵分别在 `macos-15`（arm64）、`macos-15-intel`（x86_64）、`windows-latest`（x64，NSIS 安装包）与 `ubuntu-22.04`（x64，AppImage 与 `.deb`）上产出安装包，然后：
+**持续集成与发布：** [`.github/workflows/release.yml`](.github/workflows/release.yml) 会在每次推送到 `main` 或 `tauri-rewrite`、推送 `v*` 标签、提交 Pull Request 以及手动触发时运行。测试任务在 Ubuntu 上运行核心单元测试与前端构建；随后构建矩阵分别在 `macos-15`（arm64）、`macos-15-intel`（x86_64）、`windows-latest`（x64，NSIS 安装包）与 `ubuntu-22.04`（x64，AppImage 与 `.deb`）上产出安装包，然后：
 
-- 推送到 `main`（或手动触发）会创建或更新滚动的 **Nightly** 预发布版本，附带所有平台的安装包；
+- 推送到 `main` 会刷新滚动的 **Nightly** 预发布版本（标签 `nightly`）；推送到 `tauri-rewrite` 等其他分支则刷新各自的 `nightly-tauri` 预发布版本，因此本分支的构建不会覆盖 `main` 上的 Swift Nightly；
 - 推送形如 `v1.0.0` 的版本标签会发布以该标签命名的 GitHub Release，把标签版本号合并进本次构建的 Tauri 配置（各平台都会显示正式版本号），并附上全部安装包与 `SHA256SUMS.txt`。
 
 ```bash
@@ -292,7 +339,7 @@ git push origin v1.0.0   # 自动构建并发布 Release
 
 Pull Request 只运行相同的测试与构建，不会发布任何内容。发布任务使用内置的 `GITHUB_TOKEN`（`contents: write` 权限），无需配置额外密钥。以后如需发布经过公证的 macOS 版本，可以在应用包构建完成后加入 Developer ID 签名与 `xcrun notarytool` 步骤；现有打包流程使用 `ditto`，会完整保留应用包结构。
 
-> 原生的 Swift/AppKit 实现（v1.0.0）保留在 [`legacy/`](legacy/) 目录中仅作参考，不再参与构建与发布。
+> **分支布局：** `main` 保留原生的 Swift/AppKit 实现（v1.0.0）以及它自己的 GitHub Actions workflow；`tauri-rewrite` 保留 Tauri v2 重写版本以及上述 workflow。两个分支相互独立、并存。
 
 ## 贡献
 

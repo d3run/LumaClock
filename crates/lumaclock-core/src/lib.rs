@@ -1,6 +1,8 @@
 pub mod color;
+pub mod deeplink;
 pub mod font;
 pub mod formatter;
+pub mod launch;
 pub mod palette;
 pub mod position;
 pub mod preferences;
@@ -9,8 +11,10 @@ pub mod resize;
 pub mod saved_style;
 
 pub use color::{RGBAColor, RGBInput};
+pub use deeplink::DeepLink;
 pub use font::{ClockFontFamily, ClockFontWeight};
 pub use formatter::{display, sample_date, ClockDisplay};
+pub use launch::{LaunchOptions, SettingsTab};
 pub use palette::{ClockColorSlot, ColorPalette};
 pub use position::{ClockPositionGeometry, ClockScreenAnchor, Rect};
 pub use preferences::{
@@ -230,5 +234,69 @@ mod tests {
             assert!(ClockPreset::preset(id).is_some(), "missing preset {id}");
         }
         assert_eq!(ClockPreset::preset("mist").unwrap().sample_preferences().blink_colon, false);
+    }
+
+    #[test]
+    fn deep_links_parse_supported_forms() {
+        assert_eq!(DeepLink::parse("lumaclock://settings"), Some(DeepLink::Settings));
+        assert_eq!(DeepLink::parse("LUMACLOCK://Settings/"), Some(DeepLink::Settings));
+        assert_eq!(DeepLink::parse("  lumaclock://preset/neon?x=1  "), Some(DeepLink::Preset("neon".into())));
+        assert_eq!(DeepLink::parse("lumaclock://preset/Ink"), Some(DeepLink::Preset("ink".into())));
+        assert_eq!(DeepLink::parse("lumaclock://reset-position"), Some(DeepLink::ResetPosition));
+        assert_eq!(DeepLink::parse("lumaclock://preset/bogus"), None);
+        assert_eq!(DeepLink::parse("lumaclock://settings/extra"), None);
+        assert_eq!(DeepLink::parse("https://example.com"), None);
+        assert_eq!(DeepLink::parse("lumaclock:settings"), None);
+        let found = DeepLink::first_in_args(["/bin/luma", "--tab", "time", "lumaclock://preset/amber"]);
+        assert_eq!(found, Some(DeepLink::Preset("amber".into())));
+    }
+
+    #[test]
+    fn launch_options_parse_all_flags() {
+        let options = LaunchOptions::parse([
+            "LumaClock",
+            "--settings",
+            "--tab",
+            "typography",
+            "--render",
+            "/tmp/out",
+            "--profile",
+            "8",
+            "--profile-label",
+            "custom",
+            "--profile-close-settings",
+            "--export-icon",
+            "/tmp/icon.png",
+        ]);
+        assert!(options.open_settings);
+        assert_eq!(options.initial_tab, SettingsTab::Typography);
+        assert_eq!(options.render_directory.as_deref(), Some("/tmp/out"));
+        assert_eq!(options.profile_seconds, Some(8.0));
+        assert_eq!(options.profile_label.as_deref(), Some("custom"));
+        assert!(options.profile_close_settings);
+        assert_eq!(options.export_icon_path.as_deref(), Some("/tmp/icon.png"));
+        assert!(options.uses_isolated_data());
+
+        let inline = LaunchOptions::parse([
+            "LumaClock",
+            "-s",
+            "--tab=general",
+            "--profile=2.5",
+            "--export-icon=/tmp/i.png",
+            "--diagnostics",
+        ]);
+        assert!(inline.open_settings);
+        assert_eq!(inline.initial_tab, SettingsTab::General);
+        assert_eq!(inline.profile_seconds, Some(2.5));
+        assert_eq!(inline.export_icon_path.as_deref(), Some("/tmp/i.png"));
+        assert!(inline.run_diagnostics);
+        assert!(inline.uses_isolated_data());
+
+        let plain = LaunchOptions::parse(["LumaClock", "--tab", "bogus"]);
+        assert!(!plain.open_settings);
+        assert!(!plain.uses_isolated_data());
+        assert_eq!(plain.initial_tab, SettingsTab::Appearance);
+        assert_eq!(SettingsTab::ALL.len(), 4);
+        assert_eq!(SettingsTab::parse("TIME"), Some(SettingsTab::Time));
     }
 }

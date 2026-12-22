@@ -52,7 +52,15 @@ pub fn broadcast(app: &AppHandle) -> ClockPreferences {
     let _ = app.emit("preferences-changed", &preferences);
     tray::refresh(app);
     window::apply_effects_for_preferences(app, &preferences);
+    window::update_settings_title(app, preferences.language);
     preferences
+}
+
+/// Called by each frontend once its bootstrap data is loaded and rendered.
+/// Automation modes (`--diagnostics`, `--render`) wait on this before acting.
+#[tauri::command]
+pub fn frontend_ready(window: WebviewWindow, state: State<'_, AppState>) {
+    state.mark_frontend_ready(window.label());
 }
 
 fn current(app: &AppHandle) -> ClockPreferences {

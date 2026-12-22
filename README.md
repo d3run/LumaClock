@@ -12,7 +12,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-red.svg" alt="License: MITNC-1.0" /></a>
   <img src="https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20Linux-black.svg" alt="Platform: macOS, Windows, Linux" />
   <img src="https://img.shields.io/badge/Tauri-2-24C8DB.svg" alt="Tauri 2" />
-  <img src="https://img.shields.io/badge/Rust%20core-16%20tests%20passing-brightgreen.svg" alt="Rust core: 16 tests passing" />
+  <img src="https://img.shields.io/badge/Rust%20core-18%20tests%20passing-brightgreen.svg" alt="Rust core: 18 tests passing" />
   <img src="https://img.shields.io/badge/UI-React%2019%20%2B%20TypeScript-3178C6.svg" alt="UI: React 19 + TypeScript" />
 </p>
 
@@ -32,7 +32,7 @@ It is a cross-platform desktop app built with [Tauri v2](https://v2.tauri.app): 
 
 ## Download
 
-Prebuilt releases live on the [Releases](../../releases) page. Every push to `main` refreshes the rolling **Nightly** pre-release, and pushing a `v*` tag publishes a versioned release:
+Prebuilt releases live on the [Releases](../../releases) page. Every push to the `tauri-rewrite` branch refreshes this branch's rolling **Nightly** pre-release (`nightly-tauri` tag, kept separate from the Swift build's `nightly` on `main`), and pushing a `v*` tag publishes a versioned release:
 
 | Platform | Asset |
 | --- | --- |
@@ -58,7 +58,7 @@ sudo apt install ./LumaClock-*.deb
 
 Click the LumaClock icon in the menu bar / system tray to open Settings; the clock appears in the top-right corner of your main screen.
 
-Releases are built by GitHub Actions on macOS 15 (Apple Silicon), macOS 15 Intel, Windows and Ubuntu 22.04 runners — see [`.github/workflows/release.yml`](.github/workflows/release.yml). Every run executes the Rust core unit tests and the frontend type-check/build before packaging, and `SHA256SUMS.txt` is attached to every release.
+Releases are built by GitHub Actions on macOS 15 (Apple Silicon), macOS 15 Intel, Windows and Ubuntu 22.04 runners — see [`.github/workflows/release.yml`](.github/workflows/release.yml). Every run executes the Rust core unit tests and the frontend type-check/build before packaging, and `SHA256SUMS.txt` is attached to every release. The two branches coexist: `main` carries the original Swift/AppKit v1.0.0 with its own workflow file, while `tauri-rewrite` carries the Tauri v2 rewrite and this workflow.
 
 ## Why LumaClock?
 
@@ -152,9 +152,46 @@ On first launch a small icon appears in the menu bar / system tray and the float
 | **Lock position** | Settings → General → Lock position, or the quick menu. Moving and resizing are disabled; right-clicking still opens the menu so you can unlock it. |
 | **Move to a preset spot** | Quick menu → Move to Position → pick one of nine spots, or click a cell in Settings → General → Position. The clock moves within the display it currently occupies. |
 | **Save and recall a look** | Settings → Appearance → My Styles → **Save Current as Style**, or right-click the clock → Appearance Presets → pick a saved style. Right-click a saved style card to update it with the current look, rename or delete it. |
-| **Quit** | Quick menu → Quit LumaClock. |
+| **Quit** | Quick menu → Quit LumaClock, or `⌘Q` while Settings is focused. |
 
-On macOS LumaClock runs as a menu-bar-only agent (`LSUIElement`), so it has no Dock icon and does not appear in `⌘Tab`; on Windows and Linux it lives in the system tray and the clock stays out of the taskbar. Closing the Settings window never quits the app. The clock is clamped to the usable area of a screen so it cannot get lost under the menu bar or taskbar, and its position is remembered across launches.
+On macOS LumaClock runs as a menu-bar-only agent (`LSUIElement`), so it has no Dock icon and does not appear in `⌘Tab`; on Windows and Linux it lives in the system tray and the clock stays out of the taskbar. Closing the Settings window never quits the app. The clock is clamped to the usable area of a screen so it cannot get lost under the menu bar or taskbar, and its position is remembered across launches. When Settings is focused, the macOS menu bar offers **LumaClock** (About, Settings `⌘,`, Hide, Quit `⌘Q`), **Edit** (undo, cut, copy, paste, select all) and **Window** (Close `⌘W`, Minimize `⌘M`).
+
+## Deep links & command line
+
+LumaClock registers the `lumaclock://` URL scheme (macOS via `CFBundleURLTypes`; Windows and Linux through the deep-link plugin):
+
+| Link | Effect |
+| --- | --- |
+| `lumaclock://settings` | Open (or focus) the Settings window |
+| `lumaclock://preset/<id>` | Apply a curated preset — `mist`, `minimal`, `amber`, `neon`, `paper` or `ink` |
+| `lumaclock://reset-position` | Move the clock back to the top-right spot on its current display |
+
+```bash
+open "lumaclock://preset/neon"      # macOS
+LumaClock "lumaclock://settings"    # or pass the URL straight on the command line
+```
+
+Links work both on a cold launch and while the app is already running; a second launch forwards its arguments to the running instance (single instance).
+
+The binary also accepts automation flags, mirroring the original Swift implementation:
+
+| Flag | Effect |
+| --- | --- |
+| `--settings`, `-s` | Open Settings on launch |
+| `--tab <appearance\|typography\|time\|general>` (or `--tab=…`) | Select the Settings section |
+| `--diagnostics` | Run headless PASS/FAIL checks against the real app and exit `0`/`1` |
+| `--render <dir>` (or `--render=…`) | Render Settings tabs and the floating clock to PNGs with the real WebView (macOS) |
+| `--profile <seconds>` (or `--profile=…`) | Measure steady-state CPU, wakeups and memory footprint; optional `--profile-label <name>` and `--profile-close-settings` (macOS) |
+| `--export-icon <path>` (or `--export-icon=…`) | Write the 1024 × 1024 app icon PNG to `path` and exit |
+
+`--diagnostics`, `--render` and `--profile` always run on a throwaway temporary data directory, so they never read or modify your real preferences, saved styles or window position.
+
+```bash
+LumaClock --diagnostics
+LumaClock --render /tmp/lumaclock-render
+LumaClock --profile 10 --settings --profile-close-settings
+LumaClock --export-icon /tmp/lumaclock-icon.png
+```
 
 ## Screenshots
 
@@ -198,7 +235,7 @@ A few behaviours worth knowing:
 
 LumaClock stores everything locally and talks to nothing.
 
-- **Preferences:** `preferences.json` in the platform data directory under `LumaClock/` — `~/Library/Application Support/LumaClock/` on macOS, `%APPDATA%\LumaClock\` on Windows, `~/.local/share/LumaClock/` on Linux — including `savedStyles`, `activeStyleID` and recent colors/fonts. The clock's last top-left position is stored next to it in `window.json`.
+- **Preferences:** `preferences.json` in the platform data directory under `LumaClock/` — `~/Library/Application Support/LumaClock/` on macOS, `%APPDATA%\LumaClock\` on Windows, `~/.local/share/LumaClock/` on Linux — including `savedStyles`, `activeStyleID` and recent colors/fonts. The clock's last top-left position is stored next to it in `window.json`, and the Settings window frame in `settings-window.json`.
 - **Network:** none. No analytics, crash reporting, accounts or update checks.
 - **Permissions:** none requested. No Accessibility, Screen Recording, Camera, Microphone or Full Disk Access entitlements.
 - **Reset everything:** quit LumaClock and delete the `LumaClock` folder in the data directory above. The in-app **Reset to Defaults** button restores settings but keeps your language, saved custom colors, saved styles, recent system fonts and the clock's position.
@@ -211,26 +248,31 @@ clock/
 │   └── lumaclock-core/            # Pure Rust models — no UI, no platform code
 │       └── src/                   # preferences, presets, saved styles, palette, colors,
 │                                  # fonts & weights, time formatting, position and
-│                                  # edge-resize geometry (16 unit tests)
+│                                  # edge-resize geometry, deep links, launch options
+│                                  # (18 unit tests)
 ├── src-tauri/                     # Tauri v2 backend (lumaclock_lib)
 │   ├── src/
-│   │   ├── lib.rs                 # App setup: plugins, windows, tray, menu events
-│   │   ├── window.rs              # Clock/settings windows, placement, edge resize,
-│   │   │                          # glass effects, monitor work areas
-│   │   ├── tray.rs                # Tray icon and native quick menu (EN/ZH)
+│   │   ├── lib.rs                 # App setup: plugins, deep links, windows, tray, menu events
+│   │   ├── window.rs              # Clock/settings windows, placement, frame persistence,
+│   │   │                          # edge resize, glass effects, monitor work areas
+│   │   ├── tray.rs                # Tray icon, native quick menu and macOS app menu (EN/ZH)
 │   │   ├── commands.rs            # IPC commands + preferences broadcast
 │   │   ├── store.rs               # ClockPreferences persistence (preferences.json)
-│   │   ├── state.rs               # AppState: store, saved window origin, placed flag
+│   │   ├── state.rs               # AppState: store, saved window origin and settings frame
+│   │   ├── diagnostics.rs         # --diagnostics headless checks
+│   │   ├── render.rs              # --render WKWebView snapshots
+│   │   ├── profile.rs             # --profile CPU / wakeups / memory probe
+│   │   ├── export.rs              # --export-icon 1024 px PNG export
 │   │   ├── fonts.rs               # Installed font catalog (fontdb) and weights
 │   │   └── platform.rs            # Per-OS window tweaks (Spaces, no-activate, …)
 │   ├── capabilities/              # Tauri permission scopes
-│   ├── icons/                     # App and tray icons
-│   ├── Info.plist                 # LSUIElement: menu-bar agent on macOS
+│   ├── icons/                     # App, 1024 px export and template tray icons
+│   ├── Info.plist                 # LSUIElement + lumaclock:// URL scheme on macOS
 │   └── tauri.conf.json
 ├── src/                           # React 19 + TypeScript frontend (Vite)
 │   ├── ClockView.tsx              # Floating clock window: drag, edge resize, menu
 │   ├── ClockFace.tsx              # Clock face shared by the clock and previews
-│   ├── SettingsView.tsx           # Settings shell, sidebar, backdrop logic
+│   ├── SettingsView.tsx           # Settings shell, sidebar, backdrop logic, tab events
 │   ├── PreviewCard.tsx            # Live preview and Dark / Light switcher
 │   ├── tabs/                      # Appearance, Typography, Time, General
 │   ├── components.tsx             # Controls, dialogs, color editor, position grid
@@ -241,8 +283,7 @@ clock/
 ├── public/icon.png
 ├── index.html                     # ?view=clock and ?view=settings entry
 ├── docs/                          # Icon and screenshots
-├── legacy/                        # Original Swift/AppKit implementation (reference)
-├── .github/workflows/release.yml  # Tests, cross-platform builds, Releases
+├── .github/workflows/release.yml  # Tests, cross-platform builds, Releases (this branch)
 ├── Makefile
 ├── LICENSE
 ├── README.md
@@ -251,7 +292,7 @@ clock/
 
 A few design decisions keep the app small and predictable:
 
-- **Pure core crate.** Every rule — presets, saved styles, palette, weight resolution, time formatting, preset-position and edge-resize geometry — lives in `lumaclock-core`, with no Tauri or UI dependencies, and is covered by 16 unit tests. The backend and the frontend both mirror those rules.
+- **Pure core crate.** Every rule — presets, saved styles, palette, weight resolution, time formatting, preset-position and edge-resize geometry, deep-link parsing and launch-option parsing — lives in `lumaclock-core`, with no Tauri or UI dependencies, and is covered by 18 unit tests. The backend and the frontend both mirror those rules.
 - **Single source of truth in the backend.** `Store` owns one `ClockPreferences` value and persists it as JSON on every change. Each mutation broadcasts `preferences-changed` to both windows, rebuilds the tray menu and updates the native glass effect, so the clock, Settings and the tray never disagree.
 - **Two views, one frontend bundle.** `index.html?view=clock` renders the floating clock and `index.html?view=settings` renders Settings. The clock window starts hidden; once the frontend measures its natural size it calls `resize_clock`, and the backend places the window (saved origin or the primary display's top-right spot), sizes it and shows it in one step.
 - **Native where it matters.** Window transparency, always-on-top, drag-to-move, edge-resize frames, frosted glass (macOS vibrancy, Windows Acrylic), the tray icon and both native menus are OS-native; the webview only draws the clock face and the settings interface.
@@ -266,7 +307,14 @@ npm install
 npm run tauri dev      # Vite dev server + debug app
 npm run build          # tsc --noEmit && vite build → dist-ui/
 npm run tauri build    # release bundles for the current platform
-cargo test --manifest-path crates/lumaclock-core/Cargo.toml   # 16 core unit tests
+cargo test --manifest-path crates/lumaclock-core/Cargo.toml   # 18 core unit tests
+
+# Automation modes (isolated temp data directory, never touch real settings)
+BIN=src-tauri/target/release/bundle/macos/LumaClock.app/Contents/MacOS/LumaClock
+$BIN --diagnostics                                   # 72 headless PASS/FAIL checks
+$BIN --render /tmp/lumaclock-render                  # 21 PNG snapshots (macOS)
+$BIN --profile 10 --settings --profile-close-settings
+$BIN --export-icon /tmp/lumaclock-icon.png
 ```
 
 | Make target | Effect |
@@ -277,11 +325,11 @@ cargo test --manifest-path crates/lumaclock-core/Cargo.toml   # 16 core unit tes
 | `make test` | Rust core unit tests + frontend type-check/build |
 | `make clean` | Remove `dist-ui/` and `src-tauri/target/` |
 
-**Test coverage:** the 16 Rust unit tests cover time formatting (24/12-hour, midnight/noon, English and Chinese dates), edge-resize geometry (anchors, proportional scaling, clamping, monotonicity for all eight edges), preset-position geometry (all nine anchors, exact centring, edge margins, oversized clamping, secondary-display origins, grid coordinates, localized names), preferences (defaults, round-trip, legacy payloads, normalization, weight resolution, preset isolation, reset semantics), built-in palette completeness and uniqueness, recent custom-color history (append, dedupe, 20-entry cap, removal), RGB / hex input parsing, font/weight resolution, saved styles (saving the current look, switching back after a preset, editing clears the active style, updating in place, rename/delete/12-style cap, normalization and stale-id cleanup, survival across reset) and localization copy. The frontend is type-checked with `tsc --noEmit` and built by Vite on every CI run.
+**Test coverage:** the 18 Rust unit tests cover time formatting (24/12-hour, midnight/noon, English and Chinese dates), edge-resize geometry (anchors, proportional scaling, clamping, monotonicity for all eight edges), preset-position geometry (all nine anchors, exact centring, edge margins, oversized clamping, secondary-display origins, grid coordinates, localized names), preferences (defaults, round-trip, legacy payloads, normalization, weight resolution, preset isolation, reset semantics), built-in palette completeness and uniqueness, recent custom-color history (append, dedupe, 20-entry cap, removal), RGB / hex input parsing, font/weight resolution, saved styles (saving the current look, switching back after a preset, editing clears the active style, updating in place, rename/delete/12-style cap, normalization and stale-id cleanup, survival across reset), `lumaclock://` deep-link parsing and CLI launch-option parsing. The frontend is type-checked with `tsc --noEmit` and built by Vite on every CI run; on macOS `--diagnostics` runs 72 headless checks against the real app.
 
-**Continuous integration & releases:** [`.github/workflows/release.yml`](.github/workflows/release.yml) runs on every push to `main`, every `v*` tag, pull requests and manual dispatches. A test job runs the core unit tests and the frontend build on Ubuntu; a build matrix then produces bundles on `macos-15` (arm64), `macos-15-intel` (x86_64), `windows-latest` (x64, NSIS installer) and `ubuntu-22.04` (x64, AppImage and `.deb`), and:
+**Continuous integration & releases:** [`.github/workflows/release.yml`](.github/workflows/release.yml) runs on every push to `main` or `tauri-rewrite`, every `v*` tag, pull requests and manual dispatches. A test job runs the core unit tests and the frontend build on Ubuntu; a build matrix then produces bundles on `macos-15` (arm64), `macos-15-intel` (x86_64), `windows-latest` (x64, NSIS installer) and `ubuntu-22.04` (x64, AppImage and `.deb`), and:
 
-- a push to `main` (or a manual run) creates or updates the rolling **Nightly** pre-release with all platform assets;
+- a push to `main` refreshes the rolling **Nightly** pre-release (`nightly`); a push to another branch such as `tauri-rewrite` refreshes its own `nightly-tauri` pre-release, so this branch's builds never overwrite the Swift Nightly from `main`;
 - pushing a version tag such as `v1.0.0` publishes a GitHub Release named after the tag, merges the tag version into the Tauri config for that build (so every platform reports the released version), and attaches all assets plus `SHA256SUMS.txt`.
 
 ```bash
@@ -291,7 +339,7 @@ git push origin v1.0.0   # builds and publishes the release
 
 Pull requests run the same tests and builds but never publish anything. The workflow uses the built-in `GITHUB_TOKEN` with `contents: write` on the release job, so no extra secrets are required. To ship notarized macOS builds later, add Developer ID signing and `xcrun notarytool` steps after the bundle is built; the packaging steps already keep the bundle intact with `ditto`.
 
-> The original native Swift/AppKit implementation (v1.0.0) is kept under [`legacy/`](legacy/) for reference and is no longer built or released.
+> **Branch layout:** `main` holds the original native Swift/AppKit implementation (v1.0.0) together with its own GitHub Actions workflow; `tauri-rewrite` holds the Tauri v2 rewrite with the workflow described above. The two branches coexist independently.
 
 ## Contributing
 

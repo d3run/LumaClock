@@ -18,6 +18,15 @@ const TABS: { id: Tab; icon: IconName }[] = [
   { id: "general", icon: "general" },
 ];
 
+function isTab(value: string | null): value is Tab {
+  return value === "appearance" || value === "typography" || value === "time" || value === "general";
+}
+
+function initialTab(): Tab {
+  const value = new URLSearchParams(window.location.search).get("tab");
+  return isTab(value) ? value : "appearance";
+}
+
 function useSystemDark(): boolean {
   const [dark, setDark] = useState(() =>
     typeof window !== "undefined" && window.matchMedia
@@ -35,7 +44,7 @@ function useSystemDark(): boolean {
 
 export function SettingsView() {
   const { prefs, boot, l10n, run } = useApp();
-  const [tab, setTab] = useState<Tab>("appearance");
+  const [tab, setTab] = useState<Tab>(initialTab);
   const systemDark = useSystemDark();
   const [backdrop, setBackdrop] = useState<PreviewBackdrop>(() =>
     window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
@@ -45,6 +54,28 @@ export function SettingsView() {
   useEffect(() => {
     document.title = l10n.settingsWindowTitle;
   }, [l10n.settingsWindowTitle]);
+
+  // Deep links, `--tab` on a running instance and tray actions can ask the open
+  // Settings window to switch sections.
+  useEffect(() => {
+    let active = true;
+    let unlisten: (() => void) | undefined;
+    import("@tauri-apps/api/event")
+      .then(({ listen }) =>
+        listen<string>("select-tab", (event) => {
+          if (active && isTab(event.payload)) setTab(event.payload);
+        }),
+      )
+      .then((off) => {
+        if (active) unlisten = off;
+        else off();
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+      unlisten?.();
+    };
+  }, []);
 
   const followSystem = useCallback(() => {
     setFollowsSystem(true);
