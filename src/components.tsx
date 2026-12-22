@@ -598,33 +598,51 @@ export function SwatchRow({
   onPick: (color: RGBAColor) => void;
   onRemove: (color: RGBAColor) => void;
 }) {
+  const [menu, setMenu] = useState<{ x: number; y: number; color: RGBAColor } | null>(null);
   return (
-    <div className="swatch-row">
-      {colors.map((color) => {
-        const hex = hexOf(color);
-        const selected = hex === currentHex;
-        const removable = recentHexes.has(hex);
-        return (
-          <button
-            key={hex}
-            type="button"
-            className={`swatch${selected ? " selected" : ""}`}
-            style={{ "--swatch": rgbaCss(color, 1) } as CSSProperties}
-            title={removable ? `${hex} · ${removeTitle}` : hex}
-            aria-label={hex}
-            aria-pressed={selected}
-            onClick={() => onPick(color)}
-            onContextMenu={(event) => {
-              if (!removable) return;
-              event.preventDefault();
-              onRemove(color);
-            }}
-          >
-            <span className="swatch-dot">{selected && <Icon name="check" size={9} strokeWidth={2.6} />}</span>
-          </button>
-        );
-      })}
-    </div>
+    <>
+      <div className="swatch-row">
+        {colors.map((color) => {
+          const hex = hexOf(color);
+          const selected = hex === currentHex;
+          const removable = recentHexes.has(hex);
+          return (
+            <button
+              key={hex}
+              type="button"
+              className={`swatch${selected ? " selected" : ""}`}
+              style={{ "--swatch": rgbaCss(color, 1) } as CSSProperties}
+              title={removable ? `${hex} · ${removeTitle}` : hex}
+              aria-label={hex}
+              aria-pressed={selected}
+              onClick={() => onPick(color)}
+              onContextMenu={(event) => {
+                if (!removable) return;
+                event.preventDefault();
+                setMenu({ x: event.clientX, y: event.clientY, color });
+              }}
+            >
+              <span className="swatch-dot">{selected && <Icon name="check" size={9} strokeWidth={2.6} />}</span>
+            </button>
+          );
+        })}
+      </div>
+      {menu && (
+        <ContextMenu
+          x={menu.x}
+          y={menu.y}
+          onClose={() => setMenu(null)}
+          items={[
+            {
+              label: removeTitle,
+              icon: "trash",
+              danger: true,
+              onSelect: () => onRemove(menu.color),
+            },
+          ]}
+        />
+      )}
+    </>
   );
 }
 

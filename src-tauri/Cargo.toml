@@ -1,6 +1,6 @@
 [package]
 name = "lumaclock"
-version = "1.0.0"
+version = "2.0.0"
 edition = "2021"
 license = "LicenseRef-MITNC-1.0"
 description = "A quiet floating desktop clock"

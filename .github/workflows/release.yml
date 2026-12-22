@@ -1,11 +1,13 @@
-name: Build & Release
+name: Build & Release (Tauri)
 
-# Tauri rewrite branch workflow. Every push to main or tauri-rewrite (and every
-# manual run) refreshes a rolling "Nightly" pre-release: `nightly` for main and
-# `nightly-<branch>` for feature branches such as `tauri-rewrite`, so the Swift
-# workflow on main and this one never overwrite each other. Pushing a v* tag
-# publishes a versioned GitHub Release. Pull requests only run the test + build
-# checks and never publish anything.
+# Tauri rewrite branch workflow (LumaClock 2.x). Every push to main or
+# tauri-rewrite (and every manual run) refreshes a rolling "Nightly"
+# pre-release: `nightly` for main and `nightly-tauri` for tauri-rewrite, so the
+# Swift workflow on main (`Build & Release`, 1.x) and this one never collide or
+# overwrite each other. Pushing a v* tag publishes a versioned GitHub Release;
+# tags with a pre-release suffix such as v2.0.0-beta.1 are published as
+# pre-releases. Pull requests only run the test + build checks and never publish
+# anything.
 on:
   push:
     branches: [main, tauri-rewrite]
@@ -86,7 +88,6 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             libwebkit2gtk-4.1-dev \
-            libappindicator3-dev \
             libayatana-appindicator3-dev \
             librsvg2-dev \
             libxdo-dev \
@@ -120,7 +121,13 @@ jobs:
             PREFIX="LumaClock-${VERSION}"
           else
             VERSION="$(node -e "const fs=require('fs');process.stdout.write(JSON.parse(fs.readFileSync('src-tauri/tauri.conf.json','utf8')).version)")"
-            PREFIX="LumaClock-nightly"
+            if [[ "${GITHUB_REF_NAME}" == "main" ]]; then
+              PREFIX="LumaClock-nightly"
+            elif [[ "${GITHUB_REF_NAME}" == "tauri-rewrite" ]]; then
+              PREFIX="LumaClock-nightly-tauri"
+            else
+              PREFIX="LumaClock-nightly-${GITHUB_REF_NAME//\//-}"
+            fi
           fi
           # Merge the resolved version into the Tauri config for this build only,
           # so tagged builds report the released version everywhere.
@@ -218,21 +225,33 @@ jobs:
             TAG="${GITHUB_REF_NAME}"
             VERSION="${TAG#v}"
             PREFIX="LumaClock-${VERSION}"
-            TITLE="LumaClock ${VERSION}"
+            TITLE="LumaClock ${VERSION} (Tauri)"
             CHANNEL="tag"
+            PRERELEASE="false"
+            # Semver pre-release tags (v2.0.0-beta.1, v2.0.0-rc.1) publish as
+            # GitHub pre-releases so they are never offered as "Latest".
+            if [[ "${VERSION}" == *-* ]]; then
+              PRERELEASE="true"
+            fi
           else
             VERSION="nightly"
-            PREFIX="LumaClock-nightly"
             CHANNEL="nightly"
+            PRERELEASE="true"
             if [[ "${GITHUB_REF_NAME}" == "main" ]]; then
               TAG="nightly"
-              TITLE="LumaClock Nightly (${GITHUB_SHA:0:7})"
+              PREFIX="LumaClock-nightly"
+              TITLE="LumaClock Nightly · Swift (${GITHUB_SHA:0:7})"
+            elif [[ "${GITHUB_REF_NAME}" == "tauri-rewrite" ]]; then
+              # The Tauri branch keeps its own rolling pre-release and asset
+              # prefix so it never overwrites the Swift Nightly from main.
+              TAG="nightly-tauri"
+              PREFIX="LumaClock-nightly-tauri"
+              TITLE="LumaClock Nightly · Tauri (${GITHUB_SHA:0:7})"
             else
-              # Feature branches (such as tauri-rewrite) get their own rolling
-              # pre-release so they never overwrite the Swift Nightly from main.
               BRANCH="${GITHUB_REF_NAME//\//-}"
               TAG="nightly-${BRANCH}"
-              TITLE="LumaClock Nightly (${BRANCH}, ${GITHUB_SHA:0:7})"
+              PREFIX="LumaClock-nightly-${BRANCH}"
+              TITLE="LumaClock Nightly · Tauri (${BRANCH}, ${GITHUB_SHA:0:7})"
             fi
           fi
 
@@ -244,6 +263,8 @@ jobs:
           ## @TITLE@
 
           Built automatically from commit `@SHA@` on @DATE@.
+
+          **LumaClock 2.x — the Tauri v2 rewrite.** The original Swift/AppKit 1.x line lives on `main` (assets named `LumaClock-1.x-…`).
 
           | Platform | Download |
           | --- | --- |
@@ -280,6 +301,7 @@ jobs:
             echo "tag=${TAG}"
             echo "title=${TITLE}"
             echo "channel=${CHANNEL}"
+            echo "prerelease=${PRERELEASE}"
           } >> "$GITHUB_OUTPUT"
           ls -lh upload
 
@@ -289,6 +311,7 @@ jobs:
           TAG: ${{ steps.prep.outputs.tag }}
           TITLE: ${{ steps.prep.outputs.title }}
           CHANNEL: ${{ steps.prep.outputs.channel }}
+          PRERELEASE: ${{ steps.prep.outputs.prerelease }}
         run: |
           set -euo pipefail
           cd upload
@@ -298,13 +321,17 @@ jobs:
               ASSETS+=("$f")
             fi
           done
+          PRE=()
+          if [[ "$PRERELEASE" == "true" ]]; then
+            PRE=(--prerelease)
+          fi
           if [[ "$CHANNEL" == "tag" ]]; then
             if gh release view "$TAG" >/dev/null 2>&1; then
               gh release upload "$TAG" "${ASSETS[@]}" --clobber
-              gh release edit "$TAG" --title "$TITLE" --notes-file notes.md
+              gh release edit "$TAG" --title "$TITLE" --notes-file notes.md "${PRE[@]}"
             else
               gh release create "$TAG" "${ASSETS[@]}" \
-                --title "$TITLE" --notes-file notes.md --verify-tag
+                --title "$TITLE" --notes-file notes.md --verify-tag "${PRE[@]}"
             fi
           else
             if gh release view "$TAG" >/dev/null 2>&1; then

@@ -32,14 +32,17 @@ LumaClock 在桌面上放一只克制、无边框的 `HH:mm:ss` 时钟。它没�
 
 ## 下载安装
 
-已构建好的版本发布在 [Releases](../../releases) 页面。每次推送到 `tauri-rewrite` 分支都会刷新本分支滚动的 **Nightly** 预发布版本（标签 `nightly-tauri`，与 `main` 上 Swift 版本的 `nightly` 相互独立），推送 `v*` 标签则会发布正式版本：
+已构建好的版本发布在 [Releases](../../releases) 页面。Tauri 重写版是 LumaClock 的 **2.x** 版本线（`tauri-rewrite` 分支）；原 Swift/AppKit 版本保留在 `main` 上作为 **1.x** 版本线，两条线互不冲突：
+
+- **正式版本**——推送形如 `v2.0.0` 的 `v2.x` 标签会发布标题为 `LumaClock 2.0.0 (Tauri)` 的 GitHub Release；带预发布后缀的标签（如 `v2.0.0-beta.1`）会发布为 GitHub 预发布版本。
+- **Nightly**——每次推送到 `tauri-rewrite` 都会刷新滚动的 `nightly-tauri` 预发布版本，资源以 `LumaClock-nightly-tauri-` 开头；`main` 则由 Swift workflow 维护自己的 `nightly` 预发布版本（资源以 `LumaClock-nightly-` 开头）。
 
 | 平台 | 下载文件 |
 | --- | --- |
-| macOS（Apple Silicon） | `LumaClock-<版本>-macOS-arm64.zip` |
-| macOS（Intel） | `LumaClock-<版本>-macOS-x86_64.zip` |
-| Windows（x64） | `LumaClock-<版本>-Windows-x64-setup.exe` |
-| Linux（x64） | `LumaClock-<版本>-Linux-x86_64.AppImage` · `LumaClock-<版本>-Linux-x86_64.deb` |
+| macOS（Apple Silicon） | `LumaClock-2.0.0-macOS-arm64.zip` |
+| macOS（Intel） | `LumaClock-2.0.0-macOS-x86_64.zip` |
+| Windows（x64） | `LumaClock-2.0.0-Windows-x64-setup.exe` |
+| Linux（x64） | `LumaClock-2.0.0-Linux-x86_64.AppImage` · `LumaClock-2.0.0-Linux-x86_64.deb` |
 
 **macOS**——解压后把 `LumaClock.app` 拖进「应用程序」文件夹。应用为临时签名（未公证），首次打开请右键点击应用并选择「打开」，或在终端执行：
 
@@ -58,7 +61,7 @@ sudo apt install ./LumaClock-*.deb
 
 点击菜单栏 / 系统托盘中的 LumaClock 图标即可打开设置，时钟会出现在主屏幕右上角。
 
-发布包由 GitHub Actions 在 macOS 15（Apple Silicon）、macOS 15 Intel、Windows 与 Ubuntu 22.04 运行器上构建——见 [`.github/workflows/release.yml`](.github/workflows/release.yml)。每次构建都会先运行 Rust 核心单元测试与前端类型检查 / 构建再打包，每个 Release 都附带 `SHA256SUMS.txt` 校验文件。两个分支并存：`main` 保留原 Swift/AppKit v1.0.0 及其自己的 workflow 文件，`tauri-rewrite` 则包含 Tauri v2 重写版本与本 workflow。
+发布包由 GitHub Actions 在 macOS 15（Apple Silicon）、macOS 15 Intel、Windows 与 Ubuntu 22.04 运行器上构建——见 [`.github/workflows/release.yml`](.github/workflows/release.yml)。每次构建都会先运行 Rust 核心单元测试与前端类型检查 / 构建再打包，每个 Release 都附带 `SHA256SUMS.txt` 校验文件。两个分支并存：`main` 保留原 Swift/AppKit 1.x 版本线（v1.0.0）及其自己的 `Build & Release` workflow 文件，`tauri-rewrite` 则包含 Tauri v2 重写版本（2.x，当前 2.0.0）与 `Build & Release (Tauri)` workflow。
 
 ## 为什么选择 LumaClock？
 
@@ -329,17 +332,17 @@ $BIN --export-icon /tmp/lumaclock-icon.png
 
 **持续集成与发布：** [`.github/workflows/release.yml`](.github/workflows/release.yml) 会在每次推送到 `main` 或 `tauri-rewrite`、推送 `v*` 标签、提交 Pull Request 以及手动触发时运行。测试任务在 Ubuntu 上运行核心单元测试与前端构建；随后构建矩阵分别在 `macos-15`（arm64）、`macos-15-intel`（x86_64）、`windows-latest`（x64，NSIS 安装包）与 `ubuntu-22.04`（x64，AppImage 与 `.deb`）上产出安装包，然后：
 
-- 推送到 `main` 会刷新滚动的 **Nightly** 预发布版本（标签 `nightly`）；推送到 `tauri-rewrite` 等其他分支则刷新各自的 `nightly-tauri` 预发布版本，因此本分支的构建不会覆盖 `main` 上的 Swift Nightly；
-- 推送形如 `v1.0.0` 的版本标签会发布以该标签命名的 GitHub Release，把标签版本号合并进本次构建的 Tauri 配置（各平台都会显示正式版本号），并附上全部安装包与 `SHA256SUMS.txt`。
+- 推送到 `tauri-rewrite` 会刷新滚动的 **Nightly** 预发布版本，标签为 `nightly-tauri`，资源以 `LumaClock-nightly-tauri-` 开头；`main` 由 Swift workflow 维护自己的 `nightly` 预发布版本（资源以 `LumaClock-nightly-` 开头），两个分支的构建不会互相覆盖；
+- 推送形如 `v2.0.0` 的版本标签会发布标题为 `LumaClock 2.0.0 (Tauri)` 的 GitHub Release，把标签版本号合并进本次构建的 Tauri 配置（各平台都会显示正式版本号），并附上全部以 `LumaClock-2.0.0-…` 命名的安装包与 `SHA256SUMS.txt`。带预发布后缀的标签（如 `v2.0.0-beta.1`）会发布为 GitHub 预发布版本。
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0   # 自动构建并发布 Release
+git tag v2.0.0
+git push origin v2.0.0   # 自动构建并发布 Release
 ```
 
 Pull Request 只运行相同的测试与构建，不会发布任何内容。发布任务使用内置的 `GITHUB_TOKEN`（`contents: write` 权限），无需配置额外密钥。以后如需发布经过公证的 macOS 版本，可以在应用包构建完成后加入 Developer ID 签名与 `xcrun notarytool` 步骤；现有打包流程使用 `ditto`，会完整保留应用包结构。
 
-> **分支布局：** `main` 保留原生的 Swift/AppKit 实现（v1.0.0）以及它自己的 GitHub Actions workflow；`tauri-rewrite` 保留 Tauri v2 重写版本以及上述 workflow。两个分支相互独立、并存。
+> **版本线与分支布局：** `main` 保留原生的 Swift/AppKit 实现（1.x，标签 `v1.0.0`）以及它自己的 `Build & Release` workflow；`tauri-rewrite` 保留 Tauri v2 重写版本（2.x，从 `v2.0.0` 开始）以及上述 `Build & Release (Tauri)` workflow。标签在整个仓库内共享，因此两条版本线使用各自的版本区间和各自的 Nightly 标签（`nightly` 与 `nightly-tauri`）；两个分支相互独立、并存。
 
 ## 贡献
 

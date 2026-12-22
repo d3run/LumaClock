@@ -32,14 +32,17 @@ It is a cross-platform desktop app built with [Tauri v2](https://v2.tauri.app): 
 
 ## Download
 
-Prebuilt releases live on the [Releases](../../releases) page. Every push to the `tauri-rewrite` branch refreshes this branch's rolling **Nightly** pre-release (`nightly-tauri` tag, kept separate from the Swift build's `nightly` on `main`), and pushing a `v*` tag publishes a versioned release:
+Prebuilt releases live on the [Releases](../../releases) page. The Tauri rewrite is LumaClock's **2.x** line (`tauri-rewrite` branch); the original Swift/AppKit app stays on `main` as the **1.x** line, so the two never clash:
+
+- **Versioned releases** — pushing a `v2.x` tag such as `v2.0.0` publishes a GitHub Release titled `LumaClock 2.0.0 (Tauri)`; pre-release tags such as `v2.0.0-beta.1` are published as GitHub pre-releases.
+- **Nightly** — every push to `tauri-rewrite` refreshes the rolling `nightly-tauri` pre-release with `LumaClock-nightly-tauri-` assets; `main` keeps its own `nightly` pre-release with `LumaClock-nightly-` assets from the Swift workflow.
 
 | Platform | Asset |
 | --- | --- |
-| macOS (Apple Silicon) | `LumaClock-<version>-macOS-arm64.zip` |
-| macOS (Intel) | `LumaClock-<version>-macOS-x86_64.zip` |
-| Windows (x64) | `LumaClock-<version>-Windows-x64-setup.exe` |
-| Linux (x64) | `LumaClock-<version>-Linux-x86_64.AppImage` · `LumaClock-<version>-Linux-x86_64.deb` |
+| macOS (Apple Silicon) | `LumaClock-2.0.0-macOS-arm64.zip` |
+| macOS (Intel) | `LumaClock-2.0.0-macOS-x86_64.zip` |
+| Windows (x64) | `LumaClock-2.0.0-Windows-x64-setup.exe` |
+| Linux (x64) | `LumaClock-2.0.0-Linux-x86_64.AppImage` · `LumaClock-2.0.0-Linux-x86_64.deb` |
 
 **macOS** — unzip and move `LumaClock.app` into **Applications**. The build is ad-hoc signed (not notarized), so on first launch right-click the app and choose **Open** — or run:
 
@@ -58,7 +61,7 @@ sudo apt install ./LumaClock-*.deb
 
 Click the LumaClock icon in the menu bar / system tray to open Settings; the clock appears in the top-right corner of your main screen.
 
-Releases are built by GitHub Actions on macOS 15 (Apple Silicon), macOS 15 Intel, Windows and Ubuntu 22.04 runners — see [`.github/workflows/release.yml`](.github/workflows/release.yml). Every run executes the Rust core unit tests and the frontend type-check/build before packaging, and `SHA256SUMS.txt` is attached to every release. The two branches coexist: `main` carries the original Swift/AppKit v1.0.0 with its own workflow file, while `tauri-rewrite` carries the Tauri v2 rewrite and this workflow.
+Releases are built by GitHub Actions on macOS 15 (Apple Silicon), macOS 15 Intel, Windows and Ubuntu 22.04 runners — see [`.github/workflows/release.yml`](.github/workflows/release.yml). Every run executes the Rust core unit tests and the frontend type-check/build before packaging, and `SHA256SUMS.txt` is attached to every release. The two branches coexist: `main` carries the original Swift/AppKit 1.x line (v1.0.0) with its own `Build & Release` workflow file, while `tauri-rewrite` carries the Tauri v2 rewrite (2.x, currently 2.0.0) and the `Build & Release (Tauri)` workflow.
 
 ## Why LumaClock?
 
@@ -329,17 +332,17 @@ $BIN --export-icon /tmp/lumaclock-icon.png
 
 **Continuous integration & releases:** [`.github/workflows/release.yml`](.github/workflows/release.yml) runs on every push to `main` or `tauri-rewrite`, every `v*` tag, pull requests and manual dispatches. A test job runs the core unit tests and the frontend build on Ubuntu; a build matrix then produces bundles on `macos-15` (arm64), `macos-15-intel` (x86_64), `windows-latest` (x64, NSIS installer) and `ubuntu-22.04` (x64, AppImage and `.deb`), and:
 
-- a push to `main` refreshes the rolling **Nightly** pre-release (`nightly`); a push to another branch such as `tauri-rewrite` refreshes its own `nightly-tauri` pre-release, so this branch's builds never overwrite the Swift Nightly from `main`;
-- pushing a version tag such as `v1.0.0` publishes a GitHub Release named after the tag, merges the tag version into the Tauri config for that build (so every platform reports the released version), and attaches all assets plus `SHA256SUMS.txt`.
+- a push to `tauri-rewrite` refreshes the rolling **Nightly** pre-release tagged `nightly-tauri`, with assets prefixed `LumaClock-nightly-tauri-`; `main` keeps its own `nightly` pre-release (`LumaClock-nightly-` assets) from the Swift workflow, so the two branches never overwrite each other's builds;
+- pushing a version tag such as `v2.0.0` publishes a GitHub Release titled `LumaClock 2.0.0 (Tauri)`, merges the tag version into the Tauri config for that build (so every platform reports the released version), and attaches all assets named `LumaClock-2.0.0-…` plus `SHA256SUMS.txt`. Tags with a pre-release suffix such as `v2.0.0-beta.1` are published as GitHub pre-releases.
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0   # builds and publishes the release
+git tag v2.0.0
+git push origin v2.0.0   # builds and publishes the release
 ```
 
 Pull requests run the same tests and builds but never publish anything. The workflow uses the built-in `GITHUB_TOKEN` with `contents: write` on the release job, so no extra secrets are required. To ship notarized macOS builds later, add Developer ID signing and `xcrun notarytool` steps after the bundle is built; the packaging steps already keep the bundle intact with `ditto`.
 
-> **Branch layout:** `main` holds the original native Swift/AppKit implementation (v1.0.0) together with its own GitHub Actions workflow; `tauri-rewrite` holds the Tauri v2 rewrite with the workflow described above. The two branches coexist independently.
+> **Version lines & branch layout:** `main` holds the original native Swift/AppKit implementation (1.x, tagged `v1.0.0`) together with its own `Build & Release` workflow; `tauri-rewrite` holds the Tauri v2 rewrite (2.x, starting at `v2.0.0`) with the `Build & Release (Tauri)` workflow described above. Tags are shared across the repository, so the two lines use separate version ranges and separate Nightly tags (`nightly` vs `nightly-tauri`); the two branches coexist independently.
 
 ## Contributing
 

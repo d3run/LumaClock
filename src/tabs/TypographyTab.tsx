@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Card, CardHeader, Icon, Modal, SegmentedPill, Slider } from "../components";
+import { Card, CardHeader, ContextMenu, Icon, Modal, SegmentedPill, Slider } from "../components";
 import { resolveWeight } from "../clock";
 import { useApp } from "../state";
 import {
@@ -22,6 +22,7 @@ export function TypographyTab() {
   const { prefs, boot, l10n, run, invoke } = useApp();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [customWeights, setCustomWeights] = useState<ClockFontWeight[] | null>(null);
+  const [fontMenu, setFontMenu] = useState<{ x: number; y: number; family: string } | null>(null);
 
   const custom = prefs.customFontFamily;
 
@@ -139,7 +140,7 @@ export function TypographyTab() {
                     }}
                     onContextMenu={(event) => {
                       event.preventDefault();
-                      void run("remove_recent_font", { family });
+                      setFontMenu({ x: event.clientX, y: event.clientY, family });
                     }}
                   >
                     <span style={{ fontFamily: familyStack(family) }}>{family}</span>
@@ -218,6 +219,24 @@ export function TypographyTab() {
             setPickerOpen(false);
             void run("select_system_font", { family });
           }}
+        />
+      )}
+
+      {fontMenu && (
+        <ContextMenu
+          x={fontMenu.x}
+          y={fontMenu.y}
+          onClose={() => setFontMenu(null)}
+          items={[
+            {
+              label: l10n.removeRecentFont,
+              icon: "trash",
+              danger: true,
+              onSelect: () => {
+                void run("remove_recent_font", { family: fontMenu.family });
+              },
+            },
+          ]}
         />
       )}
     </div>
