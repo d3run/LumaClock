@@ -261,7 +261,7 @@ make clean        # 清理 .build（保留 dist/LumaClock.app）
 
 两套检查均在 macOS 27.3、Xcode 27.3 / Swift 6.4.4 下通过（`swift test`：68 项测试，0 失败；`--diagnostics`：101 项检查全部通过）。
 
-**持续集成与发布：** [`.github/workflows/release.yml`](.github/workflows/release.yml) 会在每次推送到 `main`、推送 `v*` 标签、提交 Pull Request 以及手动触发时运行。它会在 `macos-15`（arm64）与 `macos-15-intel`（x86_64）两种运行器上分别执行单元测试、构建应用并运行运行时诊断，再用 `ditto` 打包，然后：
+**持续集成与发布：** [`.github/workflows/release.yml`](.github/workflows/release.yml) 会在每次推送到 `main`、推送 `v*` 标签、提交 Pull Request 以及手动触发时运行。它会在 `macos-15`（arm64）与 `macos-15-intel`（x86_64）两种运行器上分别执行单元测试并构建应用，其中运行时诊断在 Apple Silicon 运行器上执行（Intel 运行器虚拟机缺少可用的 Metal 设备，无法进行 AppKit / SwiftUI 渲染），再用 `ditto` 打包，然后：
 
 - 推送到 `main`（或手动触发）会创建或更新滚动的 **Nightly** 预发布版本，附带两个架构的压缩包；
 - 推送形如 `v1.0.0` 的版本标签会发布以该标签命名的 GitHub Release，把标签版本号写入应用包内的 `Info.plist`（设置页会显示正式版本号，构建号为工作流运行编号），并附上两个压缩包与 `SHA256SUMS.txt`。

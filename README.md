@@ -259,7 +259,7 @@ make clean        # Remove .build (keeps dist/LumaClock.app)
 
 Both suites pass on macOS 27.3 with Xcode 27.3 / Swift 6.4.4 (`swift test`: 68 tests, 0 failures; `--diagnostics`: 101 checks passed).
 
-**Continuous integration & releases:** [`.github/workflows/release.yml`](.github/workflows/release.yml) runs on every push to `main`, every `v*` tag, pull requests and manual dispatches. It tests and builds on both `macos-15` (arm64) and `macos-15-intel` (x86_64), runs the runtime diagnostics, zips the app with `ditto`, and then:
+**Continuous integration & releases:** [`.github/workflows/release.yml`](.github/workflows/release.yml) runs on every push to `main`, every `v*` tag, pull requests and manual dispatches. It tests and builds on both `macos-15` (arm64) and `macos-15-intel` (x86_64), runs the runtime diagnostics on the Apple Silicon runner (the Intel runner VM has no usable Metal device for AppKit/SwiftUI rendering), zips the app with `ditto`, and then:
 
 - a push to `main` (or a manual run) creates or updates the rolling **Nightly** pre-release with both architecture archives;
 - pushing a version tag such as `v1.0.0` publishes a GitHub Release named after the tag, stamps the tag version into the bundled `Info.plist` (so the app reports the released version and the workflow run as its build number), and attaches both zips plus `SHA256SUMS.txt`.

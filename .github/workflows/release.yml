@@ -65,6 +65,11 @@ jobs:
         run: ./scripts/build_app.sh
 
       - name: Run runtime diagnostics
+        # The Intel macOS runner is a VM without a usable Metal device, and AppKit /
+        # SwiftUI rendering aborts in CoreAnimation's MTLLoader there (exit 134,
+        # "Target device architecture is nil"). Diagnostics therefore run on the
+        # Apple Silicon runner; the Intel job still runs the full unit tests and build.
+        if: matrix.arch == 'arm64'
         run: ./dist/LumaClock.app/Contents/MacOS/LumaClock --diagnostics
 
       - name: Verify and package
