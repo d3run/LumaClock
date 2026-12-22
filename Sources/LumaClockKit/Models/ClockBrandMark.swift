@@ -69,21 +69,50 @@ public enum ClockBrandMark {
         // Lower-half phases are offset by π so the bottom mirrors the top. Each line is
         // a gentle sine wave whose amplitude tapers to zero at both ends (sin envelope),
         // like a passing current.
-        let openingMidY = (topTailY + bottomTailY) / 2
-        let spacing = r * 0.250
-        let upperSpecs: [(step: CGFloat, x0: CGFloat, amplitude: CGFloat, cycles: CGFloat, phase: CGFloat)] = [
-            (2, -r * 1.400, r * 0.025, 1.60, -0.40),
-            (1, -r * 1.588, r * 0.028, 1.90, 0.50)
+        let openingMidY: CGFloat = (topTailY + bottomTailY) / 2
+        let spacing: CGFloat = r * 0.250
+        let rightEndX: CGFloat = -r * 0.928
+        let upperSpecs: [RippleSpec] = [
+            RippleSpec(
+                y: openingMidY + spacing * 2,
+                x0: -r * 1.400,
+                x1: rightEndX,
+                amplitude: r * 0.025,
+                cycles: 1.60,
+                phase: -0.40
+            ),
+            RippleSpec(
+                y: openingMidY + spacing,
+                x0: -r * 1.588,
+                x1: rightEndX,
+                amplitude: r * 0.028,
+                cycles: 1.90,
+                phase: 0.50
+            )
         ]
-        let centerSpec: (x0: CGFloat, amplitude: CGFloat, cycles: CGFloat) = (-r * 1.588, r * 0.028, 2.10)
-        let lineSpecs: [(y: CGFloat, x0: CGFloat, x1: CGFloat, amplitude: CGFloat, cycles: CGFloat, phase: CGFloat)] =
-            upperSpecs.map { spec in
-                (openingMidY + spacing * spec.step, spec.x0, -r * 0.928, spec.amplitude, spec.cycles, spec.phase)
-            }
-            + [(openingMidY, centerSpec.x0, -r * 0.928, centerSpec.amplitude, centerSpec.cycles, 0)]
-            + upperSpecs.reversed().map { spec in
-                (openingMidY - spacing * spec.step, spec.x0, -r * 0.928, spec.amplitude, spec.cycles, spec.phase + .pi)
-            }
+        let centerSpec = RippleSpec(
+            y: openingMidY,
+            x0: -r * 1.588,
+            x1: rightEndX,
+            amplitude: r * 0.028,
+            cycles: 2.10,
+            phase: 0
+        )
+        var lineSpecs: [RippleSpec] = []
+        lineSpecs.reserveCapacity(upperSpecs.count * 2 + 1)
+        lineSpecs.append(contentsOf: upperSpecs)
+        lineSpecs.append(centerSpec)
+        for spec in upperSpecs.reversed() {
+            let mirrored = RippleSpec(
+                y: openingMidY - (spec.y - openingMidY),
+                x0: spec.x0,
+                x1: spec.x1,
+                amplitude: spec.amplitude,
+                cycles: spec.cycles,
+                phase: spec.phase + CGFloat.pi
+            )
+            lineSpecs.append(mirrored)
+        }
         let speedLines: [CGPath] = lineSpecs.map { spec in
             rippleLine(
                 x0: spec.x0,
@@ -176,23 +205,57 @@ public enum ClockBrandMark {
     /// evenly spaced, slightly exaggerated waves that stay distinct with bolder
     /// strokes and still fill the dial's opening symmetrically.
     public static func templateRipples(radius r: CGFloat) -> [CGPath] {
-        let openingMidY = (r * 0.556 - r * 0.904) / 2
-        let spacing = r * 0.34
-        let specs: [(y: CGFloat, x0: CGFloat, amplitude: CGFloat, cycles: CGFloat, phase: CGFloat)] = [
-            (openingMidY + spacing, -r * 1.330, r * 0.026, 1.45, 0.35),
-            (openingMidY, -r * 1.588, r * 0.026, 1.90, 0),
-            (openingMidY - spacing, -r * 1.330, r * 0.026, 1.45, 0.35 + .pi)
+        let openingMidY: CGFloat = (r * 0.556 - r * 0.904) / 2
+        let spacing: CGFloat = r * 0.34
+        let rightEndX: CGFloat = -r * 0.928
+        let specs: [RippleSpec] = [
+            RippleSpec(
+                y: openingMidY + spacing,
+                x0: -r * 1.330,
+                x1: rightEndX,
+                amplitude: r * 0.026,
+                cycles: 1.45,
+                phase: 0.35
+            ),
+            RippleSpec(
+                y: openingMidY,
+                x0: -r * 1.588,
+                x1: rightEndX,
+                amplitude: r * 0.026,
+                cycles: 1.90,
+                phase: 0
+            ),
+            RippleSpec(
+                y: openingMidY - spacing,
+                x0: -r * 1.330,
+                x1: rightEndX,
+                amplitude: r * 0.026,
+                cycles: 1.45,
+                phase: 0.35 + CGFloat.pi
+            )
         ]
         return specs.map { spec in
             rippleLine(
                 x0: spec.x0,
-                x1: -r * 0.928,
+                x1: spec.x1,
                 baseY: spec.y,
                 amplitude: spec.amplitude,
                 cycles: spec.cycles,
                 phase: spec.phase
             )
         }
+    }
+
+    /// Parameters for one horizontal ripple line. Keeping this as a small typed
+    /// struct lets the compiler type-check each line's geometry on its own instead
+    /// of solving one large tuple expression (older Swift toolchains time out).
+    private struct RippleSpec {
+        let y: CGFloat
+        let x0: CGFloat
+        let x1: CGFloat
+        let amplitude: CGFloat
+        let cycles: CGFloat
+        let phase: CGFloat
     }
 
     /// A smooth horizontal ripple from `x0` to `x1` around `baseY`: a sine wave
