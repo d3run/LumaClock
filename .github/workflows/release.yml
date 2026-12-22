@@ -1,0 +1,193 @@
+name: Build & Release
+
+# Every push to main (and every manual run) refreshes the rolling "Nightly"
+# pre-release; pushing a v* tag publishes a versioned GitHub Release. Pull requests
+# only run the test + build checks and never publish anything.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Test & build (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15        # Apple Silicon
+          - arch: x86_64
+            runner: macos-15-intel  # Intel
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Show toolchain
+        run: |
+          swift --version
+          xcodebuild -version
+
+      - name: Resolve version and stamp Info.plist
+        id: version
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF_TYPE}" == "tag" && "${GITHUB_REF_NAME}" == v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+            PREFIX="LumaClock-${VERSION}"
+          else
+            VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)"
+            PREFIX="LumaClock-nightly"
+          fi
+          # Stamp the CI-only copy of the plist so the app reports the released version
+          # and the workflow run number in Settings → General.
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${VERSION}" Resources/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${GITHUB_RUN_NUMBER}" Resources/Info.plist
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "prefix=${PREFIX}" >> "$GITHUB_OUTPUT"
+          echo "Building ${PREFIX} (version ${VERSION}) for ${{ matrix.arch }}"
+
+      - name: Run unit tests
+        run: swift test --disable-sandbox
+
+      - name: Build app bundle
+        run: ./scripts/build_app.sh
+
+      - name: Run runtime diagnostics
+        run: ./dist/LumaClock.app/Contents/MacOS/LumaClock --diagnostics
+
+      - name: Verify and package
+        run: |
+          set -euo pipefail
+          BIN="dist/LumaClock.app/Contents/MacOS/LumaClock"
+          ARCHS="$(lipo -archs "$BIN")"
+          echo "Binary architectures: $ARCHS"
+          [[ "$ARCHS" == *"${{ matrix.arch }}"* ]] || { echo "error: expected ${{ matrix.arch }}, got $ARCHS" >&2; exit 1; }
+          codesign --verify --deep --strict dist/LumaClock.app
+          ZIP="${{ steps.version.outputs.prefix }}-macOS-${{ matrix.arch }}.zip"
+          mkdir -p dist/release
+          # ditto keeps the bundle structure, symlinks and executable bit intact.
+          ditto -c -k --sequesterRsrc --keepParent dist/LumaClock.app "dist/release/${ZIP}"
+          ls -lh "dist/release/${ZIP}"
+
+      - name: Upload app archive
+        uses: actions/upload-artifact@v7
+        with:
+          name: LumaClock-${{ matrix.arch }}
+          path: dist/release/${{ steps.version.outputs.prefix }}-macOS-${{ matrix.arch }}.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Publish release
+    needs: ci
+    if: github.event_name != 'pull_request'
+    runs-on: macos-15
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Download app archives
+        uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Prepare assets and release notes
+        id: prep
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF_TYPE}" == "tag" && "${GITHUB_REF_NAME}" == v* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+            VERSION="${TAG#v}"
+            PREFIX="LumaClock-${VERSION}"
+            TITLE="LumaClock ${VERSION}"
+            CHANNEL="tag"
+          else
+            TAG="nightly"
+            VERSION="nightly"
+            PREFIX="LumaClock-nightly"
+            TITLE="LumaClock Nightly (${GITHUB_SHA:0:7})"
+            CHANNEL="nightly"
+          fi
+
+          mkdir -p upload
+          cp artifacts/*.zip upload/
+          (cd upload && shasum -a 256 *.zip > SHA256SUMS.txt)
+
+          cat > upload/notes.md <<'EOF'
+          ## @TITLE@
+
+          Built automatically from commit `@SHA@` on @DATE@. Requires macOS 14 Sonoma or later.
+
+          | Mac | Download |
+          | --- | --- |
+          | Apple Silicon (M1–M4) | `@PREFIX@-macOS-arm64.zip` |
+          | Intel | `@PREFIX@-macOS-x86_64.zip` |
+
+          Checksums are in `SHA256SUMS.txt`.
+
+          ### Install
+          1. Unzip the archive and move `LumaClock.app` into **Applications**.
+          2. The app is ad-hoc signed (not notarized), so on first launch right-click the app and choose **Open** — or run `xattr -dr com.apple.quarantine /Applications/LumaClock.app`.
+          3. Click the stopwatch icon in the menu bar to open Settings. The clock appears in the top-right corner of your main screen.
+
+          ### 安装
+          1. 解压下载的压缩包，把 `LumaClock.app` 拖进「应用程序」文件夹。
+          2. 应用为临时签名（未公证），首次打开请右键点击应用并选择「打开」，或在终端执行 `xattr -dr com.apple.quarantine /Applications/LumaClock.app`。
+          3. 点击菜单栏的秒表图标即可打开设置，时钟会出现在主屏幕右上角。
+
+          需要 macOS 14 Sonoma 或更高版本。
+          EOF
+
+          /usr/bin/sed -i '' \
+            -e "s/@TITLE@/${TITLE}/g" \
+            -e "s/@PREFIX@/${PREFIX}/g" \
+            -e "s/@SHA@/${GITHUB_SHA:0:7}/g" \
+            -e "s/@DATE@/$(date -u +%Y-%m-%d)/g" \
+            upload/notes.md
+
+          {
+            echo "tag=${TAG}"
+            echo "title=${TITLE}"
+            echo "channel=${CHANNEL}"
+          } >> "$GITHUB_OUTPUT"
+          ls -lh upload
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.prep.outputs.tag }}
+          TITLE: ${{ steps.prep.outputs.title }}
+          CHANNEL: ${{ steps.prep.outputs.channel }}
+        run: |
+          set -euo pipefail
+          cd upload
+          if [[ "$CHANNEL" == "tag" ]]; then
+            if gh release view "$TAG" >/dev/null 2>&1; then
+              gh release upload "$TAG" ./*.zip SHA256SUMS.txt --clobber
+              gh release edit "$TAG" --title "$TITLE" --notes-file notes.md
+            else
+              gh release create "$TAG" ./*.zip SHA256SUMS.txt \
+                --title "$TITLE" --notes-file notes.md --verify-tag
+            fi
+          else
+            if gh release view nightly >/dev/null 2>&1; then
+              gh release edit nightly --target "$GITHUB_SHA" --title "$TITLE" --notes-file notes.md --prerelease
+              gh release upload nightly ./*.zip SHA256SUMS.txt --clobber
+            else
+              gh release create nightly ./*.zip SHA256SUMS.txt \
+                --target "$GITHUB_SHA" --title "$TITLE" --notes-file notes.md --prerelease
+            fi
+          fi
