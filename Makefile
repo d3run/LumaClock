@@ -15,7 +15,7 @@ run: app
 test:
 	swift test --disable-sandbox
 
-## Run the 101 runtime diagnostics (window flags, hover cursors, resizing, positions, saved styles, persistence, i18n, brand, performance)
+## Run the 102 runtime diagnostics (window flags, hover cursors, resizing, positions, saved styles, persistence, i18n, brand, performance)
 diagnostics: app
 	"$(APP)/Contents/MacOS/$(APP_NAME)" --diagnostics
 

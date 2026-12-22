@@ -3,7 +3,7 @@ import Foundation
 public enum AppInfo {
     public static let displayName = "LumaClock"
     public static let bundleIdentifier = "com.lumaclock.app"
-    public static let fallbackVersion = "1.0.0"
+    public static let fallbackVersion = "1.0.1"
 
     public static var version: String {
         (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? fallbackVersion

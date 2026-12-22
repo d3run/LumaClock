@@ -400,6 +400,14 @@ enum Diagnostics {
         await wait(120)
         check("reset keeps custom color history", store.preferences.recentTextColors == recentsBeforeReset && recentsBeforeReset.count == 20 && store.preferences.recentBackgroundColors == [customBackground] && store.preferences.presetID == "mist")
 
+        // The color currently in use stays pinned in its row and cannot be removed.
+        let activeRecent = store.preferences.recentTextColors[0]
+        store.updateAppearance { $0.textColor = activeRecent }
+        store.removeRecentColor(activeRecent, for: .text)
+        check("the active color cannot be removed from recents", store.preferences.recentTextColors == recentsBeforeReset && store.preferences.textColor == activeRecent)
+        store.resetToDefaults()
+        await wait(120)
+
         // Right-click deletion removes only the chosen saved swatch; built-ins stay.
         let removalTarget = store.preferences.recentTextColors[3]
         let currentTextColor = store.preferences.textColor

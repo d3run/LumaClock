@@ -339,9 +339,15 @@ final class ClockPreferencesTests: XCTestCase {
         store.rememberRecentColor(background, for: .background)
 
         store.updateAppearance { $0.textColor = second }
+        // The color currently in use stays pinned in its swatch row.
+        store.removeRecentColor(second, for: .text)
+        XCTAssertEqual(store.preferences.recentTextColors, [first, second, third])
+        XCTAssertEqual(store.preferences.textColor, second)
+
+        store.updateAppearance { $0.textColor = first }
         store.removeRecentColor(second, for: .text)
         XCTAssertEqual(store.preferences.recentTextColors, [first, third])
-        XCTAssertEqual(store.preferences.textColor, second, "removing a swatch must not change the clock's color")
+        XCTAssertEqual(store.preferences.textColor, first, "removing a swatch must not change the clock's color")
         XCTAssertEqual(store.preferences.recentBackgroundColors, [background], "background history is unaffected")
         XCTAssertNil(store.preferences.presetID)
 

@@ -256,10 +256,17 @@ public final class ClockStore: ObservableObject {
     }
 
     /// Removes a saved custom color from the matching swatch row. Built-in swatches
-    /// are never stored here, so they cannot be removed. The clock's current color
-    /// and the active preset are left untouched.
+    /// are never stored here, so they cannot be removed, and the color currently in
+    /// use stays pinned so its swatch is never left blank. The active preset is left
+    /// untouched.
     public func removeRecentColor(_ color: RGBAColor, for slot: ClockColorSlot) {
         let key = color.hexString
+        let active: RGBAColor
+        switch slot {
+        case .text: active = preferences.textColor
+        case .background: active = preferences.backgroundColor
+        }
+        guard key != active.hexString else { return }
         var recents = recentColors(for: slot)
         let before = recents.count
         recents.removeAll { $0.hexString == key }

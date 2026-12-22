@@ -211,7 +211,7 @@ struct AppearanceSettingsView: View {
             HStack(alignment: .center, spacing: 10) {
                 ColorFlowLayout {
                     ForEach(swatches(for: .text), id: \.self) { swatch in
-                        let isSaved = isRecentColor(swatch, for: .text)
+                        let isSaved = isRemovable(swatch, for: .text, current: store.preferences.textColor)
                         ColorSwatchButton(
                             color: swatch,
                             selected: isSelected(swatch, current: store.preferences.textColor),
@@ -239,6 +239,12 @@ struct AppearanceSettingsView: View {
 
     private func isRecentColor(_ swatch: RGBAColor, for slot: ClockColorSlot) -> Bool {
         store.recentColors(for: slot).contains { $0.hexString == swatch.hexString }
+    }
+
+    /// Saved custom swatches can be removed from the row, except the one that is
+    /// currently in use: the active color always keeps its swatch visible.
+    private func isRemovable(_ swatch: RGBAColor, for slot: ClockColorSlot, current: RGBAColor) -> Bool {
+        isRecentColor(swatch, for: slot) && !isSelected(swatch, current: current)
     }
 
     // MARK: - Background
@@ -272,7 +278,7 @@ struct AppearanceSettingsView: View {
                 .padding(.trailing, 2)
             ColorFlowLayout {
                 ForEach(swatches(for: .background), id: \.self) { swatch in
-                    let isSaved = isRecentColor(swatch, for: .background)
+                    let isSaved = isRemovable(swatch, for: .background, current: store.preferences.backgroundColor)
                     ColorSwatchButton(
                         color: swatch,
                         selected: isSelected(swatch, current: store.preferences.backgroundColor),
