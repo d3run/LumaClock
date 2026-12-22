@@ -1,5 +1,6 @@
 import AppKit
 import CoreText
+import Metal
 import QuartzCore
 
 /// Geometry derived from the font size. Everything scales proportionally so the
@@ -420,6 +421,12 @@ public final class ClockFaceNSView: NSView {
         case preview
     }
 
+    /// NSVisualEffectView renders its backdrop through Metal. On hosts without a
+    /// Metal device (headless CI runners, some virtual machines) creating it aborts
+    /// inside CoreAnimation, so glass falls back to the flat translucent pill that
+    /// ClockFaceLayer already draws itself.
+    private static let supportsVibrancy = MTLCreateSystemDefaultDevice() != nil
+
     private let context: Context
     /// A dedicated layer-backed subview keeps the drawing layers reliably above the
     /// vibrancy view that supplies the glass blur, regardless of AppKit's layer order.
@@ -563,11 +570,17 @@ public final class ClockFaceNSView: NSView {
 
         switch scene.preferences.backgroundStyle {
         case .glass:
-            let effect = ensureEffectView()
-            effect.isHidden = false
-            effect.frame = scene.pillRect(in: bounds)
-            effect.layer?.cornerRadius = scene.cornerRadius
-            effect.layer?.cornerCurve = .continuous
+            if Self.supportsVibrancy {
+                let effect = ensureEffectView()
+                effect.isHidden = false
+                effect.frame = scene.pillRect(in: bounds)
+                effect.layer?.cornerRadius = scene.cornerRadius
+                effect.layer?.cornerCurve = .continuous
+            } else {
+                // No Metal device (headless CI VM, some virtual machines): skip the
+                // vibrancy view and let the layer-drawn translucent pill stand in.
+                effectView?.isHidden = true
+            }
         case .solid, .transparent:
             effectView?.isHidden = true
         }
